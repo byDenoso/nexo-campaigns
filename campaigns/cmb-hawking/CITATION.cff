@@ -3,6 +3,7 @@ message: "If you use this package, please cite the manuscript and this repositor
 title: "Reproduction package: large-angle CMB anomalies and abundance limits on Hawking-point hot spots in Planck maps"
 version: "3.3"
 date-released: "2026-12-06"
+doi: 10.5281/zenodo.24908847
 license: MIT
 authors:
   - family-names: Pereira

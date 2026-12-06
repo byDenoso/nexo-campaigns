@@ -1,6 +1,6 @@
 # Large-angle CMB anomalies and Hawking points in the Planck maps
 
-Status: finished. DOI: pending.
+Status: finished. DOI: [10.5281/zenodo.24908847](https://doi.org/10.5281/zenodo.24908847).
 
 ## What was tested
 
@@ -50,4 +50,4 @@ These four scripts run without any download. Recomputing the statistics of the m
 
 ## How to cite
 
-Pereira, D. (2026). Reproduction package: large-angle CMB anomalies and abundance limits on Hawking-point hot spots in Planck maps. NEXO Research. DOI pending. See `CITATION.cff`.
+Pereira, D. (2026). Reproduction package: large-angle CMB anomalies and abundance limits on Hawking-point hot spots in Planck maps. NEXO Research. https://doi.org/10.5281/zenodo.24908847. See `CITATION.cff`.

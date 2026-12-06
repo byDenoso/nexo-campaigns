@@ -4,7 +4,7 @@ Code and data products for the analyses listed at [nexoresearch.org](https://nex
 
 | Folder | Subject | Status | DOI |
 |---|---|---|---|
-| [`cmb-hawking`](campaigns/cmb-hawking/CAMPAIGN.md) | Large-angle anomalies and Hawking points in the Planck PR3 maps | Finished | pending |
+| [`cmb-hawking`](campaigns/cmb-hawking/CAMPAIGN.md) | Large-angle anomalies and Hawking points in the Planck PR3 maps | Finished | [10.5281/zenodo.24908847](https://doi.org/10.5281/zenodo.24908847) |
 
 ## Inside each folder
 
