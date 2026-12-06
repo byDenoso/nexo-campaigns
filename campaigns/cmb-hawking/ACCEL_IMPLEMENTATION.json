@@ -1,0 +1,12 @@
+{
+  "parent_sha256": "26befd09e9a1e2b4b8955fd9f7180fccd29545eb7721fae5da3757307e08757e",
+  "code_sha256": "e8ddcffc0738e06234aa0316e6e5c7ccff2feff3b06198b3d74499839bdd435c",
+  "algorithm": "exact stored template interpolation in local spherical cap; outside cap use fitted constant+dipole; bound discarded interpolated residual and cosine interpolation error via row L1 norm; direct replay of all previous checkpoint trials; no changed statistic or thresholds",
+  "radii_deg": [
+    10,
+    18
+  ],
+  "replay_tolerance": 1e-08,
+  "ambiguous": "if within analytic bound of threshold recompute exact map",
+  "prior_checkpoint_sha256": "f16359f3f2e473e6411bc9e17e47e383e59c5154c9813fdec27cb6b4838da902"
+}

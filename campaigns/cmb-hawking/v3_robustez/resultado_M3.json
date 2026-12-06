@@ -1,0 +1,16 @@
+{
+ "sigma1.0": {
+  "ratio_pixwin_median": 0.986058071892415,
+  "ratio_pixwin_min": 0.9832239656922223,
+  "ratio_analytic_to_template_median": 1.0000014801444355,
+  "ratio_analytic_to_template_min": 1.0000012310990725,
+  "ratio_analytic_to_template_max": 1.0000016353881922
+ },
+ "sigma2.0": {
+  "ratio_pixwin_median": 0.9932836352204104,
+  "ratio_pixwin_min": 0.9931778207296769,
+  "ratio_analytic_to_template_median": 1.0000045340024786,
+  "ratio_analytic_to_template_min": 1.0000043702428747,
+  "ratio_analytic_to_template_max": 1.0000050606197264
+ }
+}

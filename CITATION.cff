@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use this package, please cite the manuscript and this repository."
+title: "Reproduction package: large-angle CMB anomalies and abundance limits on Hawking-point hot spots in Planck maps"
+version: "3.3"
+date-released: "2026-12-06"
+license: MIT
+authors:
+  - family-names: Pereira
+    given-names: Dener
+    affiliation: "Universidade Federal do Rio de Janeiro; NEXO Research Institute"
+    email: phys@denerpereira.com.br
+    orcid: "https://orcid.org/0009-0005-0076-9797"
+keywords:
+  - cosmic microwave background
+  - Hawking points
+  - population limits
+repository-code: "https://github.com/byDenoso/nexo-campaigns"

@@ -1,0 +1,26 @@
+{
+ "smica": {
+  "p_min": 0.012169878301216987,
+  "k_family": 7590,
+  "p_family": 0.07590924090759092,
+  "smallest": "ALIN"
+ },
+ "commander": {
+  "p_min": 0.03012969870301297,
+  "k_family": 17322,
+  "p_family": 0.17322826771732283,
+  "smallest": "Q2"
+ },
+ "nilc": {
+  "p_min": 0.004449955500444996,
+  "k_family": 2928,
+  "p_family": 0.02928970710292897,
+  "smallest": "ALIN"
+ },
+ "sevem": {
+  "p_min": 0.011889881101188987,
+  "k_family": 7426,
+  "p_family": 0.07426925730742692,
+  "smallest": "Q2"
+ }
+}

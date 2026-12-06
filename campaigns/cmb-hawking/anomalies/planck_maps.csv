@@ -1,0 +1,5 @@
+method,filename,bytes,sha256,source_url
+commander,COM_CMB_IQU-commander_2048_R3.00_full.fits,1610660160,fe0332e61087ab445656ef272b31578ca4b1edcc7c3784a7662577684e2685a4,https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-commander_2048_R3.00_full.fits
+nilc,COM_CMB_IQU-nilc_2048_R3.00_full.fits,1610660160,8f9a8533bc40b46b51b6437b8624dc523559c14bff38aee5df85500dbd4f9436,https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-nilc_2048_R3.00_full.fits
+sevem,COM_CMB_IQU-sevem_2048_R3.00_full.fits,2013278400,89cf9495c9ab289f0035d9dad0b187c93318f12d6201d014c4fbe27830515f87,https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-sevem_2048_R3.00_full.fits
+smica,COM_CMB_IQU-smica_2048_R3.00_full.fits,2013312960,60952c645eb33d151905ddf5837477e15ca02a3261feca4ceca3c3feece4f9ac,https://irsa.ipac.caltech.edu/data/Planck/release_3/all-sky-maps/maps/component-maps/cmb/COM_CMB_IQU-smica_2048_R3.00_full.fits

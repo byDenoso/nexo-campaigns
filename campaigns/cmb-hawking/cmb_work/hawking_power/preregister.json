@@ -1,0 +1,60 @@
+{
+  "alpha_global": 0.05,
+  "annular_widths_rad": [
+    0.02,
+    0.03
+  ],
+  "beam_fwhm_deg": 2.0,
+  "calibration_count": 1999,
+  "calibration_seed_start": 202612042000000,
+  "dependence": "same 400 positions and CMB backgrounds reused for every amplitude and width; binomial marginal intervals per cell, no independence between cells claimed",
+  "diagnostic_seed": 202612046000000,
+  "family_statistic": "maximum of -OLS slope / training sample standard deviation across all accepted centers and both annuli",
+  "injection_positions": "continuous isotropic directions; accept when nearest NSIDE64 pixel belongs to the common center set for both annuli",
+  "injection_seed_start": 202612044000000,
+  "injections_per_width": 400,
+  "inner_radius_rad": 0.01,
+  "input_sha256": {
+    "mask": "8eeb9424c18130cfda9fff1cd76451a422022e08261603bdfcfdde26b2941065",
+    "theory": "50eecd4422e22026070bdacf9fa8a7e7ef3badf4fa50fffea040df669715cf51"
+  },
+  "intrinsic_gaussian_sigma_deg": [
+    0.5,
+    1.0,
+    2.0
+  ],
+  "intrinsic_peak_amplitude_uK": [
+    100,
+    200,
+    300,
+    400
+  ],
+  "limitations": [
+    "Gaussian skies with lensed TT spectrum, no end-to-end instrumental foreground/noise simulations",
+    "2 degree beam and nside128; different statistic and resolution from published Hawking searches",
+    "no CCC population model, abundance exclusion or global correction over earlier scientific choices",
+    "two reconstructions of the same observed sky are correlated"
+  ],
+  "lmax": 300,
+  "localization_radius": "max(1 degree, 2 intrinsic sigma); global argmax must lie within this radius",
+  "maps": [
+    "smica_128_RING_uK.npy",
+    "NPIPE_SEVEM_PR4_128_RING_uK.npy"
+  ],
+  "minimum_annulus_pixel_coverage": 0.99,
+  "nside_centers": 64,
+  "nside_field": 128,
+  "null_mean": "zero; training mean not subtracted",
+  "observations": "load only after calibration, null validation and injection recovery",
+  "position_seed": 202612045000000,
+  "power_gate": "point estimate >=0.8; exact binomial 95% intervals reported separately",
+  "signal": "exp(-theta^2/(2 sigma^2)), Legendre transformed by 2048-point Gauss-Legendre, convolved with exp[-ell(ell+1)sigma_beam^2/2], ell0 and1 removed, truncated at300",
+  "status": "new phenomenological pilot; not an exact reproduction of published Hawking searches",
+  "template_table": "theta uniform [0,pi],65537 nodes; linear interpolation; independently checked against direct Legendre evaluation",
+  "threshold": "100th largest of 1999 independent calibration maxima; strict greater-than detection",
+  "title": "Idealized annular-gradient search and Gaussian hot-spot recovery",
+  "train_count": 256,
+  "train_seed_start": 202612041000000,
+  "validation_count": 1000,
+  "validation_seed_start": 202612043000000
+}

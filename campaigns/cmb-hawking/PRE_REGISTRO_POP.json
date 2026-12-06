@@ -1,0 +1,44 @@
+{
+  "A_uK": 400,
+  "decision": "pointwise nominal p=(k+1)/(n+1); exact one-sided 95% MC upper; conservative exclusion at tested grid uses simultaneous one-sided upper with Bonferroni .025/(2*8) and upper < .025, not extrapolating to untested lambda",
+  "event": "no global detection, any location; no localization required for counting a sky-level rejection",
+  "input_sha256": {
+    "calibration.npz": "46202ec943c98825545d2f6b2fdc684c0974205faa6f08d864497b0d3e20efc2",
+    "injection_trials.npz": "5e68be167b9eda3d921267f18c1bbab12337b0f90917974529bd7f7baaa22c17",
+    "kernel.npz": "d6baac43b8e7e139fd8e67630572ff53dc32599d214a0dd80d86c9218a0b6160",
+    "kernel_geometry.npz": "2211c2311b8ee0e42a16aa4d4c999db1bf0a03a6bc90ae4146b8bbe88da04d57",
+    "preregister.json": "d0560be4f9d8cacca1a929b0573fd27e1b4296f8084d6855e848c02488adaaa7",
+    "results.json": "34d85894886774d8299640f27c61f670ffe2254d4af10c4e9ac9476b1457f0c4",
+    "template_sigma_1.0.npz": "7a354684dc2016c18fc6e4230f5bbf95bbbee31a5012af134a9ff406631884c5",
+    "template_sigma_2.0.npz": "b1dc5994a008d2fe6dc45207ce611a20397102ecb1878cc4a75403f867b5e24a",
+    "training.npz": "70ff35a7408538c9e92a8530d13b5976f9b3d7c91eb3f02e7149ce07c4f0c6f9",
+    "validation.npz": "85034f025aa1edc479425d87ddf4f1d423fd485d5be4bfce047c7275981ecf73"
+  },
+  "lambda_full_sky": [
+    0,
+    2,
+    3,
+    4,
+    5,
+    6,
+    8,
+    10,
+    12
+  ],
+  "limit_scope": "idealized Gaussian lensed TT, same observed sky and already-exposed statistics; not a physical CCC population limit; not independent data",
+  "n": 600,
+  "population": "Poisson process on full sphere, uniform independent positions, includes masked centers, exact sum of archived beam-convolved templates; coupled lambda increments, same backgrounds/positions across widths",
+  "qa": "replay 32 calibration seeds + 16 original single-injection scores, tolerance 1e-8 for maxima; compare sparse combined responses with summed sparse responses; validation k at lambda=0",
+  "question": "Can an isotropic Poisson population of identical positive Gaussian spots escape the frozen annular-gradient maximum search?",
+  "seed_background": 202612049100000,
+  "seed_population": 202612049200000,
+  "source_sha256": {
+    "population.py": "d1b2294c4426e4b32632f2b0dff005fd5581bf06b92758ac58c02c4bfedb0611",
+    "synthesis.py": "b4e0e1187078d774f5ab871af92d9db16abdd523c4f27a2052be0422fdb4db83"
+  },
+  "threshold": "original fixed 100th largest calibration max, strict >",
+  "widths_deg": [
+    1.0,
+    2.0
+  ]
+}

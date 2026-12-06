@@ -1,0 +1,10 @@
+smica     pkg_weights_iter3        p_k= 0.0363 0.0122 0.0593 0.0610 0.1515 0.0779 0.0469 | family(Tip)=0.0759 Fisher=0.00168 Stouffer=0.00020
+smica     inpainted_weights_iter3  p_k= 0.0352 0.0096 0.0579 0.0543 0.1443 0.0781 0.0488 | family(Tip)=0.0607 Fisher=0.00134 Stouffer=0.00016
+commander pkg_weights_iter3        p_k= 0.0301 0.0487 0.0871 0.0457 0.1351 0.1098 0.0339 | family(Tip)=0.1732 Fisher=0.00314 Stouffer=0.00038
+commander inpainted_weights_iter3  p_k= 0.0415 0.0289 0.0473 0.0559 0.1389 0.0775 0.0447 | family(Tip)=0.1670 Fisher=0.00217 Stouffer=0.00024
+nilc      pkg_weights_iter3        p_k= 0.0354 0.0044 0.0459 0.0651 0.1548 0.0767 0.0480 | family(Tip)=0.0293 Fisher=0.00092 Stouffer=0.00011
+nilc      inpainted_weights_iter3  p_k= 0.0359 0.0031 0.0523 0.0577 0.1525 0.0785 0.0499 | family(Tip)=0.0205 Fisher=0.00081 Stouffer=0.00011
+sevem     pkg_weights_iter3        p_k= 0.0119 0.0387 0.2058 0.0397 0.1823 0.0883 0.0416 | family(Tip)=0.0743 Fisher=0.00284 Stouffer=0.00045
+sevem     inpainted_weights_iter3  p_k= 0.0217 0.0068 0.0970 0.0319 0.0965 0.0653 0.0429 | family(Tip)=0.0439 Fisher=0.00063 Stouffer=0.00003
+max relative difference of recomputed stats vs data_stats.json (non-inpainted variants): 1.9972378036898234e-07
+names ['Q2', 'ALIN', 'PAR', 'S12', 'VAR16', 'HEMI', 'COLD']
