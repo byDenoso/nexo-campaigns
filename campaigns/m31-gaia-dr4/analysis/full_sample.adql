@@ -1,0 +1,7 @@
+SELECT g.source_id,g.ra,g.dec,g.pmra,g.pmdec,g.pmra_error,g.pmdec_error,
+       g.pmra_pmdec_corr,g.phot_g_mean_mag,g.phot_bp_mean_mag,g.phot_rp_mean_mag,
+       m.probability_m31
+FROM gaiadr4.m31_m33_members AS m
+JOIN gaiadr4.gaia_source AS g ON m.source_id = g.source_id
+WHERE m.probability_m31 > 0.01
+  AND 1 = CONTAINS(POINT('ICRS',g.ra,g.dec),CIRCLE('ICRS',10.68,41.27,2.5))

@@ -1,0 +1,31 @@
+cff-version: 1.2.0
+message: "If you use this package, please cite the Letter it accompanies."
+title: "The proper motion of M31 from Gaia DR4 blue supergiants: reproduction package"
+type: software
+version: 1.0.0
+date-released: 2026-12-03
+license: MIT
+authors:
+  - family-names: Pereira
+    given-names: Dener
+    email: phys@denerpereira.com.br
+    affiliation: "Universidade Federal do Rio de Janeiro; NEXO Research Institute"
+keywords:
+  - astrometry
+  - proper motions
+  - M31
+  - Gaia DR4
+  - Local Group
+abstract: >-
+  Code, derived tables and expected outputs that rebuild the systemic proper
+  motion of M31 from 1146 blue supergiants in Gaia DR4, its two quasar zero
+  points, the transverse velocity and the close-passage fractions of the
+  Milky Way-M31 pair.
+preferred-citation:
+  type: article
+  title: "The proper motion of M31 from Gaia DR4 blue supergiants: a transverse velocity of 41 +/- 20 km/s"
+  authors:
+    - family-names: Pereira
+      given-names: Dener
+  year: 2026
+  status: in-preparation

@@ -1,0 +1,33 @@
+-- ADQL queries for the public input catalogues. Centre: M31, (RA, Dec) = (10.6847, 41.2690) deg, ICRS.
+-- scripts/download_data.py sends the same queries in declination tiles.
+
+-- dr4_cone: Gaia DR4 sources with proper motions within 2 deg of M31 (198 925 rows)
+SELECT source_id, ra, dec, parallax, parallax_error, pmra, pmra_error, pmdec, pmdec_error,
+       pmra_pmdec_corr, ruwe, ipd_gof_harmonic_amplitude, ipd_frac_multi_peak,
+       phot_g_mean_mag, phot_g_mean_flux, phot_bp_mean_flux, phot_rp_mean_flux, bp_rp,
+       astrometric_params, unreliable_astrometry, blended
+FROM gaiadr4.gaia_source
+WHERE 1 = CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', 10.6847, 41.2690, 2.0))
+  AND pmra IS NOT NULL;
+
+-- edr3_cone: the same cone in Gaia EDR3 (163 634 rows in the GAVO table gaia.edr3lite)
+SELECT source_id, ra, dec, parallax, parallax_error, pmra, pmra_error, pmdec, pmdec_error,
+       ruwe, phot_g_mean_mag, phot_bp_mean_mag, phot_rp_mean_mag, phot_bp_rp_excess_factor,
+       astrometric_params_solved
+FROM gaia.edr3lite
+WHERE 1 = CONTAINS(POINT('ICRS', ra, dec), CIRCLE('ICRS', 10.6847, 41.2690, 2.0))
+  AND pmra IS NOT NULL;
+
+-- crf4_20deg: Gaia-CRF4 table joined to the DR4 source table within 20 deg of M31
+-- (134 305 rows, 89 279 of them with in_crf4 = true)
+SELECT g.source_id, g.ra, g.dec, g.pmra, g.pmra_error, g.pmdec, g.pmdec_error, g.pmra_pmdec_corr,
+       g.phot_g_mean_mag, c.in_crf4, c.in_crf3, c.source_category, c.source_id_dr3,
+       c.in_dr3_astrometric_selection, c.found_in_catalogue
+FROM gaiadr4.gaia_source AS g
+JOIN gaiadr4.gaia_crf4 AS c ON g.source_id = c.source_id
+WHERE 1 = CONTAINS(POINT('ICRS', g.ra, g.dec), CIRCLE('ICRS', 10.6847, 41.2690, 20.0))
+  AND g.pmra IS NOT NULL;
+
+-- liao19: known quasars of Liao et al. (2019), VizieR table J/other/RAA/19.29/kqcg,
+-- columns Name, RAJ2000, DEJ2000, z, Ref, within 20 deg of M31 (64 181 rows).
+-- Retrieved through the VizieR ASU interface by scripts/download_data.py.

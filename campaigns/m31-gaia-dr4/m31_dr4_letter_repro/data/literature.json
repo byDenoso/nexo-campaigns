@@ -1,0 +1,28 @@
+{
+ "description": "Published heliocentric proper motions of M31 used for comparison (uas/yr). Asymmetric errors are [upper, lower].",
+ "salomon21_blue_raw": {
+  "ref": "Salomon et al. 2021, MNRAS 507, 2592 (Gaia EDR3, blue sample, before the quasar correction)",
+  "pmra": 43.8, "pmra_err": 6.1, "pmdec": -28.4, "pmdec_err": 5.2, "N": 1919
+ },
+ "salomon21_corrected": {
+  "ref": "Salomon et al. 2021, MNRAS 507, 2592 (Gaia EDR3, blue sample, quasar-corrected)",
+  "pmra": 48.9, "pmra_err": 10.5, "pmdec": -36.9, "pmdec_err": 8.1
+ },
+ "wu25_dr3": {
+  "ref": "Wu et al. 2025, A&A 701, A265 (Gaia DR3 supergiants, zero point per solution type)",
+  "pmra": 45.9, "pmra_err": 8.1, "pmdec": -20.5, "pmdec_err": 6.6
+ },
+ "gaia26_full": {
+  "ref": "Gaia Collaboration, Jimenez-Arranz et al. 2026, arXiv:2612.04025 (Gaia DR4, full clean sample; statistical and systematic errors)",
+  "pmra": 19.0, "pmra_stat": [2.0, 7.0], "pmra_sys": [1.0, 2.0],
+  "pmdec": -68.0, "pmdec_stat": [2.0, 17.0], "pmdec_sys": [5.0, 4.0]
+ },
+ "gaia26_blue": {
+  "ref": "Gaia Collaboration, Jimenez-Arranz et al. 2026, arXiv:2612.04025 (Gaia DR4, blue sample; statistical errors)",
+  "pmra": 34.0, "pmra_stat": [7.0, 18.0], "pmdec": -25.0, "pmdec_stat": [1.0, 41.0]
+ },
+ "gaia26_red": {
+  "ref": "Gaia Collaboration, Jimenez-Arranz et al. 2026, arXiv:2612.04025 (Gaia DR4, red sample; statistical errors)",
+  "pmra": 34.0, "pmra_stat": [8.0, 17.0], "pmdec": -56.0, "pmdec_stat": [21.0, 10.0]
+ }
+}

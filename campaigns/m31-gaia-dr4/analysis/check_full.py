@@ -1,0 +1,3 @@
+"""Gate for an independently obtained Gaia join; equality in N is necessary, not sufficient."""
+import sys,pandas as pd,numpy as np
+x=pd.read_csv(sys.argv[1],dtype={'source_id':'int64'}); n=len(x); assert n==52190 and x.source_id.nunique()==n,(n,x.source_id.nunique()); assert (x.probability_m31>.01).all(); cols=['pmra','pmdec','pmra_error','pmdec_error','pmra_pmdec_corr']; print('input rows:',n,'finite astrometry:',np.isfinite(x[cols]).all(axis=1).sum()); print('PM medians (mas/yr):',x[['pmra','pmdec']].median()); print('Compare medians to +0.006 and -0.132 (publication precision); independently validate elliptical footprint and match identifiers before any causal comparison.')
