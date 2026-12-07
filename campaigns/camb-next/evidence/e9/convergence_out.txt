@@ -1,0 +1,5 @@
+CAMB boost2 vs boost1 a: TT 0.130% (l=75) EE 0.214% (l=32) TE 0.083% (l=37) | l=545 TT 0.036 EE 0.039
+CAMB boost2 vs boost1 b: TT 0.132% (l=75) EE 0.221% (l=32) TE 0.059% (l=35) | l=545 TT 0.038 EE 0.020
+CAMB boost2 vs boost1 c: TT 0.087% (l=2285) EE 0.219% (l=32) TE 0.111% (l=30) | l=545 TT 0.020 EE 0.038
+CAMB boost2 vs boost1 d: TT 0.125% (l=75) EE 0.219% (l=32) TE 0.076% (l=30) | l=545 TT 0.036 EE 0.029
+CAMB boost2 vs boost1 e: TT 0.127% (l=75) EE 0.271% (l=220) TE 0.098% (l=38) | l=545 TT 0.041 EE 0.055

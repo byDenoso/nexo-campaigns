@@ -1,0 +1,4 @@
+a674d360e5c8e0d4ef540d967aeda2c290786d0872766e5b851fbcfcd93edc76  stock/fortran/results.f90
+3358c821dfdf085ade7d9fcfd839aa357a1512c8926717b812cc3c3bb4174d2b  stock/camb/camblib.so
+d288202684877579cfbf18bb27b0f2c984e8e9139c3bff1bcba8fc5d6e73de5f  camb-next/validation/fortran_redshift_merge.f90
+71b4b045a89d3ccef52326c1ccf1a7e64d4c8d0dff664a5bbb73eae1d4713ff4  camb-next/validation/../patches/fortran/0001-guard-redshift-merge.patch

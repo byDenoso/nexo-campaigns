@@ -1,0 +1,3 @@
+E4 sdist CAMB 1.6.6 compilado com -fbounds-check, validation/fortran_redshift_merge.sh do camb-next:
+stock: "Index '257' of dimension 1 of array 'p%pk_redshifts' above upper bound of 256" (results.f90:1043), exit 2
+patched: 8/8 casos PASS (linear, ties, near_ties, remaining_pk, empty_pk, boosted_nll, narrow_21cm, max_pk_then_nll 256->306); logs de casos regulares identicos (cmp)

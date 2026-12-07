@@ -1,0 +1,15 @@
+At line 1043 of file fortran/results.f90
+Fortran runtime error: Index '257' of dimension 1 of array 'p%pk_redshifts' above upper bound of 256
+
+Error termination. Backtrace:
+#0  0x7f42db623e59 in ???
+#1  0x7f42db624a71 in ???
+#2  0x7f42db625082 in ???
+#3  0x561269dcf887 in __results_MOD_getcomputedpkredshifts
+	at fortran/results.f90:1043
+#4  0x561269d7dbc5 in check
+	at camb-next/validation/fortran_redshift_merge.f90:67
+#5  0x561269d815a3 in check_redshift_merge
+	at camb-next/validation/fortran_redshift_merge.f90:52
+#6  0x561269d815ef in main
+	at camb-next/validation/fortran_redshift_merge.f90:2

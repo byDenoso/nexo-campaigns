@@ -1,0 +1,16 @@
+CLASS a      vs CAMB a_b1  : TT 0.175% (l=2500) EE 0.229% (l=545) TE 0.234% (l=30) rdrag 0.0022% | Pk lin<=0.5 0.168% (k=0.122) nl<=1 0.345% (k=0.00475) nl<=5 0.345% (k=0.00475) Neff_class 3.0460
+CLASS b      vs CAMB b_b1  : TT 0.174% (l=2500) EE 0.244% (l=508) TE 0.165% (l=30) rdrag 0.0023% | Pk lin<=0.5 0.167% (k=0.122) nl<=1 0.324% (k=0.00475) nl<=5 0.324% (k=0.00475) Neff_class 3.0460
+CLASS c      vs CAMB c_b1  : TT 0.165% (l=34) EE 0.218% (l=32) TE 0.240% (l=30) rdrag 0.0020% | Pk lin<=0.5 0.168% (k=0.122) nl<=1 0.353% (k=0.00475) nl<=5 0.391% (k=5) Neff_class 3.0460
+CLASS d      vs CAMB d_b1  : TT 0.153% (l=2500) EE 0.229% (l=509) TE 0.225% (l=30) rdrag 0.0023% | Pk lin<=0.5 0.380% (k=0.122) nl<=1 0.473% (k=0.124) nl<=5 0.473% (k=0.124) Neff_class 3.0460
+CLASS e      vs CAMB e_b1  : TT 0.132% (l=2480) EE 0.371% (l=221) TE 0.217% (l=30) rdrag 0.0022% | Pk lin<=0.5 0.164% (k=0.122) nl<=1 0.327% (k=0.00485) nl<=5 0.327% (k=1.1) Neff_class 3.5000
+CLASS a      vs CAMB a_b2  : TT 0.109% (l=469) EE 0.215% (l=510) TE 0.152% (l=30) rdrag 0.0022% | Pk lin<=0.5 0.094% (k=0.0602) nl<=1 0.352% (k=0.00475) nl<=5 0.352% (k=0.00475) Neff_class 3.0460
+CLASS b      vs CAMB b_b2  : TT 0.110% (l=470) EE 0.258% (l=509) TE 0.118% (l=30) rdrag 0.0023% | Pk lin<=0.5 0.093% (k=0.0602) nl<=1 0.329% (k=0.00475) nl<=5 0.329% (k=0.00475) Neff_class 3.0460
+CLASS c      vs CAMB c_b2  : TT 0.178% (l=1004) EE 0.241% (l=513) TE 0.130% (l=30) rdrag 0.0020% | Pk lin<=0.5 0.094% (k=0.0602) nl<=1 0.358% (k=0.00475) nl<=5 0.397% (k=5) Neff_class 3.0460
+CLASS d      vs CAMB d_b2  : TT 0.102% (l=469) EE 0.240% (l=509) TE 0.148% (l=30) rdrag 0.0023% | Pk lin<=0.5 0.367% (k=0.13) nl<=1 0.567% (k=0.212) nl<=5 0.567% (k=0.212) Neff_class 3.0460
+CLASS e      vs CAMB e_b2  : TT 0.115% (l=471) EE 0.223% (l=550) TE 0.158% (l=30) rdrag 0.0023% | Pk lin<=0.5 0.094% (k=0.0615) nl<=1 0.336% (k=0.00485) nl<=5 0.336% (k=0.00485) Neff_class 3.5000
+CLASS a_hp   vs CAMB a_b2  : TT 0.107% (l=470) EE 0.215% (l=510) TE 0.211% (l=30) rdrag 0.0022% | Pk lin<=0.5 0.099% (k=0.0615) nl<=1 0.352% (k=0.00475) nl<=5 0.402% (k=4.31) Neff_class 3.0460
+CLASS b_hp   vs CAMB b_b2  : TT 0.109% (l=470) EE 0.258% (l=509) TE 0.241% (l=30) rdrag 0.0023% | Pk lin<=0.5 0.099% (k=0.0615) nl<=1 0.329% (k=0.00475) nl<=5 0.329% (k=0.00475) Neff_class 3.0460
+CLASS c_hp   vs CAMB c_b2  : TT 0.180% (l=1004) EE 0.242% (l=513) TE 0.196% (l=30) rdrag 0.0020% | Pk lin<=0.5 0.100% (k=0.0615) nl<=1 0.358% (k=0.00475) nl<=5 0.358% (k=0.00475) Neff_class 3.0460
+CLASS d_hp   vs CAMB d_b2  : TT 0.100% (l=469) EE 0.240% (l=509) TE 0.216% (l=30) rdrag 0.0023% | Pk lin<=0.5 0.368% (k=0.127) nl<=1 0.550% (k=0.195) nl<=5 0.550% (k=0.195) Neff_class 3.0460
+CLASS e_hp   vs CAMB e_b2  : TT 0.114% (l=471) EE 0.223% (l=550) TE 0.225% (l=30) rdrag 0.0023% | Pk lin<=0.5 0.099% (k=0.0629) nl<=1 0.366% (k=0.987) nl<=5 0.369% (k=1.2) Neff_class 3.5000
+CLASS a_hp   vs CAMB a_b1  : TT 0.144% (l=2499) EE 0.230% (l=545) TE 0.293% (l=30) rdrag 0.0022% | Pk lin<=0.5 0.176% (k=0.122) nl<=1 0.345% (k=0.00475) nl<=5 0.397% (k=4.31) Neff_class 3.0460

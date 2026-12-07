@@ -1,0 +1,66 @@
+--- a/fortran/results.f90
++++ b/fortran/results.f90
+@@ -988,7 +988,7 @@
+     use MpiUtils, only : MpiStop
+     class(CAMBdata) :: this
+     Type(CAMBParams) :: Params
+-    integer i, iPK, iNLL
++    integer i, iPK, iNLL, j, nleft
+     real(dl), parameter :: tol = 1.d-5
+     real(dl) maxRedshift, NL_Boost
+     integer   ::  NLL_num_redshifts
+@@ -1010,7 +1010,7 @@
+                 if (.not. present(eta_k_max)) stop 'bad call to GetComputedPKRedshifts'
+                 P%kmax = eta_k_max/10000.
+                 NLL_num_redshifts =  1
+-                allocate(NLL_redshifts(NLL_num_redshifts+1))
++                allocate(NLL_redshifts(NLL_num_redshifts))
+                 NLL_redshifts(1) = this%Redshift_w(1)%Redshift
+             else
+                 P%kmax = max(P%kmax,5*NL_Boost)
+@@ -1020,7 +1020,7 @@
+                     !only notionally more accuracy, more stable for RS
+                     maxRedshift =15
+                 end if
+-                allocate(NLL_redshifts(NLL_num_redshifts+1)) !+1 to stop access issues below
++                allocate(NLL_redshifts(NLL_num_redshifts))
+                 do i=1,NLL_num_redshifts
+                     NLL_redshifts(i) = real(NLL_num_redshifts-i)/(NLL_num_redshifts/maxRedshift)
+                 end do
+@@ -1037,14 +1037,14 @@
+             iPK=1
+             iNLL=1
+             allocate(redshifts(NLL_num_redshifts+P%PK_num_redshifts))
+-            do while (iPk<=P%PK_num_redshifts .or. iNLL<=NLL_num_redshifts)
+-                !JD write the next line like this to account for roundoff issues with ==. Preference given to PK_Redshift
++            do while (iPK<=P%PK_num_redshifts .and. iNLL<=NLL_num_redshifts)
++                ! Prefer the requested PK redshift when nodes agree within tol.
+                 i=i+1
+-                if(iNLL>NLL_num_redshifts .or. P%PK_redshifts(iPK)>NLL_redshifts(iNLL)+tol) then
++                if (P%PK_redshifts(iPK)>NLL_redshifts(iNLL)+tol) then
+                     redshifts(i)=P%PK_redshifts(iPK)
+                     this%PK_redshifts_index(iPK)=i
+                     iPK=iPK+1
+-                else if(iPK>P%PK_num_redshifts .or. NLL_redshifts(iNLL)>P%PK_redshifts(iPK)+tol) then
++                else if (NLL_redshifts(iNLL)>P%PK_redshifts(iPK)+tol) then
+                     redshifts(i)=NLL_redshifts(iNLL)
+                     iNLL=iNLL+1
+                 else
+@@ -1054,6 +1054,17 @@
+                     iNLL=iNLL+1
+                 end if
+             end do
++            if (iPK<=P%PK_num_redshifts) then
++                nleft=P%PK_num_redshifts-iPK+1
++                redshifts(i+1:i+nleft)=P%PK_redshifts(iPK:P%PK_num_redshifts)
++                this%PK_redshifts_index(iPK:P%PK_num_redshifts)=[(i+j,j=1,nleft)]
++                i=i+nleft
++            end if
++            if (iNLL<=NLL_num_redshifts) then
++                nleft=NLL_num_redshifts-iNLL+1
++                redshifts(i+1:i+nleft)=NLL_redshifts(iNLL:NLL_num_redshifts)
++                i=i+nleft
++            end if
+             this%num_transfer_redshifts=i
+             allocate(this%transfer_redshifts(this%num_transfer_redshifts))
+             this%transfer_redshifts = redshifts(:this%num_transfer_redshifts)

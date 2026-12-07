@@ -1,0 +1,1 @@
+{"model": "cpl-ppf", "cosmology": {"H0": 67.4, "ombh2": 0.02237, "omch2": 0.12, "mnu": 0.06, "tau": 0.0544}, "accuracy": {"profile": "nexo-3"}, "observables": ["background", "derived", "thermal"], "sampling": {"redshifts": [0, 0.15, 0.5, 1, 2.33, 5]}, "dark_energy": {"w": -1.0, "wa": 0.0}}

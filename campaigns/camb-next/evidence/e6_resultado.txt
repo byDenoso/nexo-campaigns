@@ -1,0 +1,2 @@
+6 z acc med 21.88 ms  full med 21.77 ms  paired ratio med 1.00 IQR [0.96,1.02]  pairs>1: 7/15  arrays identical: True
+3000 z acc med 29.38 ms  full med 34.20 ms  paired ratio med 1.13 IQR [1.08,1.16]  pairs>1: 14/15  arrays identical: True

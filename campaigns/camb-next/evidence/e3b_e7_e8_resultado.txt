@@ -1,0 +1,10 @@
+E3b/E3c matched halofit (CAMB takahashi) vs CLASS halofit; ell 30-2500
+LCDM      TT 0.156% EE 0.229% TE 0.234% rdrag 0.0022%  CMB PASS
+   P(k) z=0,.5,2: linear k<=0.5 0.168% (crit 0.3)  nonlinear k<=1 0.345% (crit 1)  nonlinear k<=5 0.34% (sem criterio)  -> PASS
+CPL       TT 0.120% EE 0.417% TE 0.295% rdrag 0.0023%  CMB PASS
+   P(k) z=0,.5,2: linear k<=0.5 0.167% (crit 0.3)  nonlinear k<=1 0.324% (crit 1)  nonlinear k<=5 0.32% (sem criterio)  -> PASS
+Ok=-0.01  TT 0.189% EE 0.458% TE 0.367% rdrag 0.0020%  CMB PASS
+   P(k) z=0,.5,2: linear k<=0.5 0.168% (crit 0.3)  nonlinear k<=1 0.353% (crit 1)  nonlinear k<=5 0.40% (sem criterio)  -> PASS
+mnu=0.30  TT 0.085% EE 0.250% TE 0.225% rdrag 0.0023%  CMB PASS
+Neff=3.5  TT 0.419% EE 0.984% TE 0.382% rdrag 0.0022%  CMB FAIL
+E8 CAMB boost1 vs boost2: TT 0.130% EE 0.214%
