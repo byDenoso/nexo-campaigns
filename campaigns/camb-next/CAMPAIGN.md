@@ -1,6 +1,6 @@
 # CAMB Next 0.3.1.dev1: verifiable CAMB runs, checked against CLASS
 
-Status: finished for version 0.3.1.dev1. DOI: assigned by Zenodo on deposit and listed in the repository README.
+Status: finished for version 0.3.1.dev1. DOI: [10.5281/zenodo.24914948](https://doi.org/10.5281/zenodo.24914948).
 
 ## What this is
 

@@ -6,7 +6,7 @@ Code and data products for the analyses listed at [nexoresearch.org](https://nex
 |---|---|---|---|
 | [`cmb-hawking`](campaigns/cmb-hawking/CAMPAIGN.md) | Large-angle anomalies and Hawking points in the Planck PR3 maps | Finished | [10.5281/zenodo.24908847](https://doi.org/10.5281/zenodo.24908847) |
 | [`m31-gaia-dr4`](campaigns/m31-gaia-dr4/CAMPAIGN.md) | The proper motion of M31 from Gaia DR4 blue supergiants | Finished | [10.5281/zenodo.24914787](https://doi.org/10.5281/zenodo.24914787) |
-| [`camb-next`](campaigns/camb-next/CAMPAIGN.md) | CAMB Next 0.3.1.dev1: verifiable CAMB runs, checked against CLASS | Finished | pending |
+| [`camb-next`](campaigns/camb-next/CAMPAIGN.md) | CAMB Next 0.3.1.dev1: verifiable CAMB runs, checked against CLASS | Finished | [10.5281/zenodo.24914948](https://doi.org/10.5281/zenodo.24914948) |
 
 ## Inside each folder
 
