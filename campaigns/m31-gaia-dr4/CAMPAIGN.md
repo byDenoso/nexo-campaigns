@@ -1,6 +1,6 @@
 # The proper motion of M31 from Gaia DR4 blue supergiants
 
-Status: finished. DOI: assigned by Zenodo on deposit and listed in the repository README.
+Status: finished. DOI: [10.5281/zenodo.24914787](https://doi.org/10.5281/zenodo.24914787).
 
 ## What was measured
 
@@ -57,4 +57,4 @@ The full rerun from the public catalogues takes about one hour and is described 
 
 ## How to cite
 
-Pereira, D. (2026). The proper motion of M31 from Gaia DR4 blue supergiants: reproduction package. NEXO Research. See `m31_dr4_letter_repro/CITATION.cff`.
+Pereira, D. (2026). The proper motion of M31 from Gaia DR4 blue supergiants: reproduction package. NEXO Research Institute. https://doi.org/10.5281/zenodo.24914787. See `m31_dr4_letter_repro/CITATION.cff`.

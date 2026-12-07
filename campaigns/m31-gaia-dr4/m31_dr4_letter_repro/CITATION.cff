@@ -4,6 +4,7 @@ title: "The proper motion of M31 from Gaia DR4 blue supergiants: reproduction pa
 type: software
 version: 1.0.0
 date-released: 2026-12-03
+doi: 10.5281/zenodo.24914787
 license: MIT
 authors:
   - family-names: Pereira
