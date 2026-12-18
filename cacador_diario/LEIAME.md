@@ -21,3 +21,4 @@ Primeira rodada (run1) rodou com escore sem movimento/noites e mostrou 5 candida
 - Duração ~25 min por rodada com SIMBAD fora; figura: cutouts do Rubin via Fink falham de forma intermitente (HTTP 500).
 - Entrega diária: tarefa agendada 7h44 BRT.
 - BTS-RETRO r01 (18/12): AUC 0,69 [0,64–0,75] do escore ZTF, mas só o termo "classe rara do ALeRCE" discrimina (sem ele AUC 0,505). Rodada de amanhã usa v0.3 sem reajuste de pesos (prereg c3680bef…); ZTF = ranking, não detecção independente.
+- v0.4 (18/12): escore ZTF = probabilidade do modelo logístico de features instantâneas (30 d), prereg 5ef4a541…, AUC 0,776 [0,716–0,833] em teste BTS disjunto (n=402), baselines 0,59 e 0,44. Substitui o escore v0.3 do ZTF na rodada (modelo em modelo_v04/, requer scikit-learn; sem ele cai para v0.3). Rubin e arquivo seguem sem calibração.

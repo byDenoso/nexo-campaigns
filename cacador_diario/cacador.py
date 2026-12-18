@@ -82,6 +82,41 @@ ZTF_ESTELAR = {"CEP", "DSCT", "E", "LPV", "Periodic-Other", "RRL", "YSO", "CV/No
 ZTF_RARA = {"SLSN", "TDE"}
 
 
+def modelo_v04():
+    """Modelo v0.4 (prereg 5ef4a541…, AUC 0,776 em teste disjunto BTS). None se faltar sklearn/arquivo => cai no escore v0.3."""
+    try:
+        import pickle
+        sys.path.insert(0, f"{ROOT}/cacador_diario/modelo_v04")
+        from feat import feats_from_detections, NOMES
+        pk = pickle.load(open(f"{ROOT}/cacador_diario/modelo_v04/modelo_v04.pkl", "rb"))
+        return pk, feats_from_detections, NOMES
+    except Exception as e:
+        log("modelo_v04_indisponivel", err=str(e)); return None
+
+
+def aplica_v04(o):
+    mv = modelo_v04()
+    o = o.copy(); o["p_v04"] = np.nan
+    if mv is None or o.empty: return o
+    pk, ff, NOMES = mv
+    from concurrent.futures import ThreadPoolExecutor
+    def get(oid):
+        for _ in range(3):
+            try: return pd.DataFrame(requests.get(f"https://api.alerce.online/ztf/v1/objects/{oid}/detections", timeout=60).json())
+            except Exception: time.sleep(2)
+        return None
+    with ThreadPoolExecutor(6) as ex: dets = list(ex.map(get, o["oid"]))
+    ps = []
+    for d in dets:
+        f = ff(d) if d is not None and len(d) else None
+        if f is None: ps.append(np.nan); continue
+        f["f6_distnr"] = pk["med"] if pd.isna(f["f6_distnr"]) else f["f6_distnr"]
+        x = ((pd.Series(f)[NOMES] - pk["mu"]) / pk["sd"]).values.reshape(1, -1)
+        ps.append(float(pk["m"].predict_proba(x)[0, 1]))
+    o["p_v04"] = ps
+    return o
+
+
 def fonte_ztf(ledger, nova_dias=30, ndet_min=6, page=200):
     """ZTF via ALeRCE: objetos NOVOS (1ª detecção <= nova_dias) com histórico (ndet>=ndet_min). Aqui 'novo' tem curva de luz."""
     m = mjd_now()
@@ -106,6 +141,7 @@ def fonte_ztf(ledger, nova_dias=30, ndet_min=6, page=200):
     n0 = len(o)
     o = o[~o["lc_class"].isin(ZTF_ESTELAR) & ~o["stamp_class"].isin({"VS", "asteroid"})].copy()   # calibração 18/12: classes estelares/periódicas dominavam o topo (AUC 0,2)
     ledger.append({"fonte": "alerce_ztf_filtro_estelar", "antes": n0, "depois": len(o)})
+    o = aplica_v04(o); ledger.append({"fonte": "ztf_v04", "com_p": int(o["p_v04"].notna().sum()), "total": len(o)})
     o["id"] = o["oid"]; o["fonte"] = "ztf"; o["tags"] = "stamp=" + o["stamp_class"].astype(str) + ";lc=" + o["lc_class"].astype(str)
     o["pos_rms_as"] = 0.0; o["nights"] = (o["last"] - o["first"]).clip(lower=1); o["n_alert"] = o["ndet"]
     o["snr_max"] = np.nan; o["mag_max"] = np.nan; o["dflux_rel"] = np.nan; o["dt_h"] = (o["last"] - o["first"]) * 24; o["sid"] = np.nan; o["ssid"] = np.nan; o["tns"] = None
@@ -309,7 +345,13 @@ def escore_estranho(o):
     s = np.zeros(len(o)); why = [[] for _ in range(len(o))]
     for i, (_, r) in enumerate(o.iterrows()):
         if r["fonte"] == "ztf":
-            s[i], why[i] = escore_ztf_linha(r); continue
+            if pd.notna(r.get("p_v04")):
+                s[i] = round(10 * r["p_v04"], 2); why[i] = [f"v04_p={r['p_v04']:.2f}(AUC_teste_BTS 0,78; janela {min(30, r['last']-r['first']):.0f} d)" + ("; janela_incompleta" if r["last"] - r["first"] < 25 else "")]
+                if r.get("gaia_fonte"): s[i] -= 1; why[i].append("fonte_Gaia(-1)")
+                if r.get("nao_checado"): s[i] -= 3; why[i].append("anterioridade_nao_checada(-3)")
+            else:
+                s[i], why[i] = escore_ztf_linha(r); why[i].append("v03_sem_curva")
+            continue
         if r["fonte"].startswith("arquivo_"):
             s[i] = -math.log10(max(r["pmin"], 1e-6)); why[i] = [f"pmin={r['pmin']:.3g}"]
             if r.get("spectype") == "STAR": s[i] -= 1; why[i].append("tipo_STAR(-1)")
@@ -435,7 +477,7 @@ def main():
     sel = pd.concat([est.head(3), bel[~bel["id"].isin(est.head(3)["id"])].head(2)]).head(a.top)
     figura(sel, f"{a.out}/manha_{hoje}.png")
     resumo = "; ".join(f"{x['fonte']}: {x['consultados']} consultados, {x['conhecidos']} conhecidos" for x in ledger if x.get("etapa") == "filtro_conhecido")
-    L = [f"# Caçador diário NEXO, {hoje} (v0.3)", "", "Rótulo: **suspeitamos**. Anterioridade só parcial: SIMBAD/NED (3\"), Gaia DR3 (1,5\"), TNS/SSO via Fink, registro_conhecidos.", "", f"Fontes e filtro: {resumo}.", ""]
+    L = [f"# Caçador diário NEXO, {hoje} (v0.4)", "", "Rótulo: **suspeitamos**. Anterioridade só parcial: SIMBAD/NED (3\"), Gaia DR3 (1,5\"), TNS/SSO via Fink, registro_conhecidos.", "", f"Fontes e filtro: {resumo}.", ""]
     for i, r in enumerate(sel.itertuples(), 1):
         funil = "bonito" if r.id in set(bel["id"]) and r.id not in set(est["id"]) else "estranho"
         L += [f"## {i}. {r.id} ({funil}; fonte {r.fonte})", f"- RA/Dec {r.ra:.5f} {r.dec:+.5f}; tags: {r.tags}", f"- m_AB(max)={r.mag_max:.2f}; S/N={r.snr_max:.0f}; alertas/detecções {int(r.n_alert)}; noites/dias {r.nights:.0f}; rms posição {r.pos_rms_as:.2f}\"" if pd.notna(r.mag_max) else f"- alertas/detecções {int(r.n_alert)}; noites/dias {r.nights:.0f}",
