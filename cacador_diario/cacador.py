@@ -440,6 +440,26 @@ def processa(o, nome, max_consulta, reg, ledger):
     return o, novos.sort_values(["escore", "n_alert"], ascending=False)
 
 
+def congela_prospectivo(out, hoje, novos, est, bel, ledger):
+    """Congela o top-k do dia ANTES de existir rótulo: pool completo de não conhecidos com escore, idade, fallback/abstenção; entrada com hash encadeado."""
+    d = f"{ROOT}/cacador_diario/prospectivo"; os.makedirs(d, exist_ok=True)
+    m = mjd_now(); p = novos.copy()
+    p["idade_d"] = np.where(p["fonte"] == "ztf", m - p.get("first", np.nan), np.where(p["fonte"] == "rubin", m - p.get("t0", np.nan), np.nan))
+    tem = p["p_v04"].notna() if "p_v04" in p else pd.Series(False, index=p.index)
+    p["metodo"] = np.where(p["fonte"] == "ztf", np.where(tem, "v04", "fallback_v03"), "nao_calibrado")
+    p["no_top_k"] = p["id"].isin(set(est["id"])); p["no_funil_bonito"] = p["id"].isin(set(bel["id"]))
+    cols = ["id", "fonte", "ra", "dec", "escore", "idade_d", "metodo", "no_top_k", "no_funil_bonito", "n_alert", "tags"]
+    pool = f"{d}/pool_{hoje}.csv"; p[[c for c in cols if c in p]].to_csv(pool, index=False)
+    h = lambda f: hashlib.sha256(open(f, "rb").read()).hexdigest()
+    led = f"{d}/LEDGER.jsonl"; prev = ""
+    if os.path.exists(led):
+        ls = open(led).read().strip().splitlines(); prev = hashlib.sha256(ls[-1].encode()).hexdigest() if ls else ""
+    ent = {"data": hoje, "congelado_utc": utcnow().isoformat(timespec="seconds"), "k": len(est), "top_k": [{"id": r.id, "fonte": r.fonte, "escore": float(r.escore)} for r in est.itertuples()],
+           "pool_n": len(p), "pool_sha256": h(pool), "codigo_sha256": h(os.path.abspath(__file__)), "fallback_v03": int((p["metodo"] == "fallback_v03").sum()),
+           "idade_mediana_ztf_d": float(np.nanmedian(p.loc[p["fonte"] == "ztf", "idade_d"])) if (p["fonte"] == "ztf").any() else None, "anterior_sha256": prev}
+    open(led, "a").write(json.dumps(ent, ensure_ascii=False) + "\n"); log("prospectivo_congelado", pool=len(p), top_k=[x["id"] for x in ent["top_k"]])
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True); ap.add_argument("--hours", type=float, default=36)
     ap.add_argument("--top", type=int, default=5); ap.add_argument("--max_simbad", type=int, default=120)
@@ -477,7 +497,7 @@ def main():
     sel = pd.concat([est.head(3), bel[~bel["id"].isin(est.head(3)["id"])].head(2)]).head(a.top)
     figura(sel, f"{a.out}/manha_{hoje}.png")
     resumo = "; ".join(f"{x['fonte']}: {x['consultados']} consultados, {x['conhecidos']} conhecidos" for x in ledger if x.get("etapa") == "filtro_conhecido")
-    L = [f"# Caçador diário NEXO, {hoje} (v0.4)", "", "Rótulo: **suspeitamos**. Anterioridade só parcial: SIMBAD/NED (3\"), Gaia DR3 (1,5\"), TNS/SSO via Fink, registro_conhecidos.", "", f"Fontes e filtro: {resumo}.", ""]
+    L = [f"# Caçador diário NEXO, {hoje} (v0.4)", "", "> **RANKING NÃO CALIBRADO.** O escore é um índice de ordenação, não probabilidade de exotismo. A AUC do BTS (0,78) é retrospectiva, em objetos com curva de 30 d; não se aplica ao top-k diário (objetos jovens, pré-filtro e fallback). Validação em curso: teste prospectivo (prospectivo/).", "", "Rótulo: **suspeitamos**. Anterioridade só parcial: SIMBAD/NED (3\"), Gaia DR3 (1,5\"), TNS/SSO via Fink, registro_conhecidos.", "", f"Fontes e filtro: {resumo}.", ""]
     for i, r in enumerate(sel.itertuples(), 1):
         funil = "bonito" if r.id in set(bel["id"]) and r.id not in set(est["id"]) else "estranho"
         L += [f"## {i}. {r.id} ({funil}; fonte {r.fonte})", f"- RA/Dec {r.ra:.5f} {r.dec:+.5f}; tags: {r.tags}", f"- m_AB(max)={r.mag_max:.2f}; S/N={r.snr_max:.0f}; alertas/detecções {int(r.n_alert)}; noites/dias {r.nights:.0f}; rms posição {r.pos_rms_as:.2f}\"" if pd.notna(r.mag_max) else f"- alertas/detecções {int(r.n_alert)}; noites/dias {r.nights:.0f}",
@@ -491,6 +511,8 @@ def main():
     json.dump(ledger, open(f"{a.out}/ledger_{hoje}.json", "w"), indent=1, default=str)
     h = {f: hashlib.sha256(open(f"{a.out}/{f}", "rb").read()).hexdigest() for f in sorted(os.listdir(a.out)) if not f.startswith("SHA") and os.path.isfile(f"{a.out}/{f}")}
     open(f"{a.out}/SHA256SUMS_{hoje}.txt", "w").write("\n".join(f"{v}  {k}" for k, v in h.items()))
+    try: congela_prospectivo(a.out, hoje, todos_novos, est, bel, ledger)
+    except Exception as e: log("prospectivo_erro", err=str(e))
     log("pronto", out=a.out, sel=list(sel["id"]))
     return 0
 
