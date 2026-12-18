@@ -20,3 +20,4 @@ Primeira rodada (run1) rodou com escore sem movimento/noites e mostrou 5 candida
 - Calibração: ver calibracao/LEIAME.md. O primeiro escore ZTF anticorrelacionava com o controle (AUC 0,25); corrigido depois de ver o resultado. Controle atual é circular; sem rótulo espectroscópico independente.
 - Duração ~25 min por rodada com SIMBAD fora; figura: cutouts do Rubin via Fink falham de forma intermitente (HTTP 500).
 - Entrega diária: tarefa agendada 7h44 BRT.
+- BTS-RETRO r01 (18/12): AUC 0,69 [0,64–0,75] do escore ZTF, mas só o termo "classe rara do ALeRCE" discrimina (sem ele AUC 0,505). Rodada de amanhã usa v0.3 sem reajuste de pesos (prereg c3680bef…); ZTF = ranking, não detecção independente.
