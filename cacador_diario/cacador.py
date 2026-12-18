@@ -460,6 +460,19 @@ def congela_prospectivo(out, hoje, novos, est, bel, ledger):
     open(led, "a").write(json.dumps(ent, ensure_ascii=False) + "\n"); log("prospectivo_congelado", pool=len(p), top_k=[x["id"] for x in ent["top_k"]])
 
 
+def snapshot_bts(hoje):
+    """Guarda cópia datada do CSV do BTS com sha256 (rótulos ficam verificáveis por data-limite). Falha => registra e segue."""
+    d = f"{ROOT}/cacador_diario/prospectivo/bts_snapshots"; os.makedirs(d, exist_ok=True)
+    f = f"{d}/bts_{hoje}.csv.gz"
+    if os.path.exists(f): return
+    import gzip
+    r = requests.get("https://sites.astro.caltech.edu/ztf/bts/explorer.php?f=s&subsample=trans&classstring=&format=csv", timeout=300)
+    if r.status_code != 200 or not r.text.startswith("\nZTFID") and not r.text.startswith("ZTFID"): raise RuntimeError(f"BTS HTTP {r.status_code}")
+    with gzip.open(f, "wt") as g: g.write(r.text)
+    ent = {"data": hoje, "utc": utcnow().isoformat(timespec="seconds"), "sha256_gz": hashlib.sha256(open(f, "rb").read()).hexdigest(), "linhas": r.text.count("\n")}
+    open(f"{d}/SNAPSHOTS.jsonl", "a").write(json.dumps(ent) + "\n"); log("bts_snapshot", **ent)
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True); ap.add_argument("--hours", type=float, default=36)
     ap.add_argument("--top", type=int, default=5); ap.add_argument("--max_simbad", type=int, default=120)
@@ -511,6 +524,8 @@ def main():
     json.dump(ledger, open(f"{a.out}/ledger_{hoje}.json", "w"), indent=1, default=str)
     h = {f: hashlib.sha256(open(f"{a.out}/{f}", "rb").read()).hexdigest() for f in sorted(os.listdir(a.out)) if not f.startswith("SHA") and os.path.isfile(f"{a.out}/{f}")}
     open(f"{a.out}/SHA256SUMS_{hoje}.txt", "w").write("\n".join(f"{v}  {k}" for k, v in h.items()))
+    try: snapshot_bts(hoje)
+    except Exception as e: log("bts_snapshot_erro", err=str(e))
     try: congela_prospectivo(a.out, hoje, todos_novos, est, bel, ledger)
     except Exception as e: log("prospectivo_erro", err=str(e))
     log("pronto", out=a.out, sel=list(sel["id"]))
