@@ -1,4 +1,4 @@
-# Caçador diário de objetos exóticos, v0.1 (18/12/2026)
+# Caçador diário de objetos exóticos, v0.3 (18/12/2026)
 Pedido do Dener 18/12 13h20Z. Fluxo: fontes novas -> filtro "já conhecido" -> escore -> dois funis (estranho / bonito). Rótulo "suspeitamos".
 Uso: `pip install numpy pandas matplotlib requests pillow; python3 cacador.py --out DIR --hours 36 --top 5` (~4 min).
 Fonte v0.1: alertas Rubin via Fink (api.lsst.fink-portal.org: tags extragalactic_new_candidate, hostless_candidate, faint_trails; cutouts por GET).
@@ -13,3 +13,10 @@ Primeira rodada (run1) rodou com escore sem movimento/noites e mostrou 5 candida
 - Stamps Science e Difference do Fink saem idênticos nos 5 casos vistos (template provavelmente vazio): sem comparação com a imagem de referência.
 - Sem ZTF, sem releases de dados (DESI/Euclid/Gaia) ainda; ganchos previstos: ANOM-PIX ranking_completo.csv e ESCORE-FRACO.
 - Sem espectro: "exótico" = sem contraparte nos catálogos citados.
+
+## Atualização v0.3 (18/12, mesmo dia)
+- Fontes: Rubin (Fink), ZTF (ALeRCE: objetos novos <=30 d, ndet>=6, classes estelares/periódicas/asteroides removidas), arquivo (ANOM-PIX top 60 por pmin; ESCORE-FRACO ranking_FA1e-3_uniao.csv top 60 por menor pFA).
+- Filtro: SIMBAD Harvard em lotes de 15 cones (disjuntor após 2 falhas; o servidor ficou fora do ar à tarde de 18/12), NED TAP como complemento/fallback (só tipos SN/Nova/QSO/AGN/estrela contam como "conhecido"; galáxia = hospedeira, não exclui), Gaia, registro_conhecidos (IDs Gaia, 101).
+- Calibração: ver calibracao/LEIAME.md. O primeiro escore ZTF anticorrelacionava com o controle (AUC 0,25); corrigido depois de ver o resultado. Controle atual é circular; sem rótulo espectroscópico independente.
+- Duração ~25 min por rodada com SIMBAD fora; figura: cutouts do Rubin via Fink falham de forma intermitente (HTTP 500).
+- Entrega diária: tarefa agendada 7h44 BRT.

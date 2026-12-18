@@ -69,6 +69,83 @@ def fonte_rubin(hours, ledger):
     return o
 
 
+
+ALERCE = "https://api.alerce.online/ztf/v1/objects"
+ROOT = os.environ.get("NEXO_FILES", "/mnt/project-files")
+
+
+def mjd_now():
+    return 40587 + utcnow().timestamp() / 86400
+
+
+ZTF_ESTELAR = {"CEP", "DSCT", "E", "LPV", "Periodic-Other", "RRL", "YSO", "CV/Nova"}
+ZTF_RARA = {"SLSN", "TDE"}
+
+
+def fonte_ztf(ledger, nova_dias=30, ndet_min=6, page=200):
+    """ZTF via ALeRCE: objetos NOVOS (1ª detecção <= nova_dias) com histórico (ndet>=ndet_min). Aqui 'novo' tem curva de luz."""
+    m = mjd_now()
+    out = []
+    for clf in ("stamp_classifier", "lc_classifier"):
+        try:
+            r = requests.get(ALERCE, params={"firstmjd": [m - nova_dias, m], "lastmjd": [m - 3, m], "ndet": [ndet_min, 100000], "classifier": clf,
+                             "page_size": page, "order_by": "ndet", "order_mode": "DESC", "count": "false"}, timeout=180)
+            d = pd.DataFrame(r.json()["items"]); d["clf"] = clf; out.append(d)
+        except Exception as e:
+            log("alerce_erro", clf=clf, err=str(e))
+    if not out: return pd.DataFrame()
+    d = pd.concat(out, ignore_index=True)
+    ledger.append({"fonte": "alerce_ztf", "linhas": len(d)})
+    g = d.groupby("oid")
+    o = g.agg(ra=("meanra", "first"), dec=("meandec", "first"), ndet=("ndet", "first"), first=("firstmjd", "first"), last=("lastmjd", "first"),
+              stellar=("stellar", "first")).reset_index()
+    top = d.sort_values("probability", ascending=False).groupby(["oid", "clf"]).first().reset_index()
+    for clf, nm in (("stamp_classifier", "stamp"), ("lc_classifier", "lc")):
+        t = top[top["clf"] == clf].set_index("oid")
+        o[nm + "_class"] = o["oid"].map(t["class"]); o[nm + "_p"] = o["oid"].map(t["probability"])
+    n0 = len(o)
+    o = o[~o["lc_class"].isin(ZTF_ESTELAR) & ~o["stamp_class"].isin({"VS", "asteroid"})].copy()   # calibração 18/12: classes estelares/periódicas dominavam o topo (AUC 0,2)
+    ledger.append({"fonte": "alerce_ztf_filtro_estelar", "antes": n0, "depois": len(o)})
+    o["id"] = o["oid"]; o["fonte"] = "ztf"; o["tags"] = "stamp=" + o["stamp_class"].astype(str) + ";lc=" + o["lc_class"].astype(str)
+    o["pos_rms_as"] = 0.0; o["nights"] = (o["last"] - o["first"]).clip(lower=1); o["n_alert"] = o["ndet"]
+    o["snr_max"] = np.nan; o["mag_max"] = np.nan; o["dflux_rel"] = np.nan; o["dt_h"] = (o["last"] - o["first"]) * 24; o["sid"] = np.nan; o["ssid"] = np.nan; o["tns"] = None
+    return o
+
+
+def fonte_arquivo(ledger, topn=60):
+    """Gancho dos rankings de arquivo (metade A). ANOM-PIX: menor p = mais anômalo. ESCORE-FRACO: entra quando existir ranking*.csv."""
+    p = f"{ROOT}/anomalia_pixels_20261218/ranking_completo.csv"
+    if not os.path.exists(p):
+        ledger.append({"fonte": "arquivo_anompix", "estado": "ausente"}); return pd.DataFrame()
+    d = pd.read_csv(p).sort_values("pmin").head(topn)
+    o = pd.DataFrame({"id": "DESI" + d["tid"].astype(str), "ra": d["ra"], "dec": d["dec"], "pmin": d["pmin"], "spectype": d["spectype"], "z": d["z"],
+                      "fonte": "arquivo_anompix", "tags": d["spectype"] + " z=" + d["z"].round(3).astype(str), "pos_rms_as": 0.0, "nights": 1, "n_alert": 1,
+                      "snr_max": d["snr"], "mag_max": np.nan, "dflux_rel": np.nan, "dt_h": 0.0, "sid": np.nan, "ssid": np.nan, "tns": None})
+    ef = [f for f in os.listdir(f"{ROOT}/escore_fraco_20261218") if f.startswith("ranking") and f.endswith(".csv")] if os.path.isdir(f"{ROOT}/escore_fraco_20261218") else []
+    ledger.append({"fonte": "arquivo_anompix", "linhas": len(o), "escore_fraco_rankings": ef})
+    for f in ef[:1]:   # ESCORE-FRACO: estrelas Gaia (pix A) com evidência fraca combinada; ordena pelo menor pFA
+        e = pd.read_csv(f"{ROOT}/escore_fraco_20261218/{f}")
+        pc = [c for c in e.columns if c.startswith("pFA_")]
+        e["pmin"] = e[pc].min(axis=1); e = e.sort_values("pmin").head(topn)
+        o2 = pd.DataFrame({"id": "GAIA" + e["source_id"].astype(str), "ra": e["ra"], "dec": e["dec"], "pmin": e["pmin"].clip(lower=1e-6), "spectype": "STAR",
+                           "fonte": "arquivo_escorefraco", "tags": "G=" + e["phot_g_mean_mag"].round(1).astype(str) + " plx/e=" + e["parallax_over_error"].round(1).astype(str),
+                           "pos_rms_as": 0.0, "nights": 1, "n_alert": 1, "snr_max": np.nan, "mag_max": e["phot_g_mean_mag"], "dflux_rel": np.nan, "dt_h": 0.0,
+                           "sid": np.nan, "ssid": np.nan, "tns": None})
+        o = pd.concat([o, o2], ignore_index=True)
+    return o
+
+
+def carregar_registro():
+    ids = set()
+    d = f"{ROOT}/swarm_descoberta/registro_conhecidos"
+    if os.path.isdir(d):
+        for f in os.listdir(d):
+            if f.startswith("REGISTRO") and f.endswith(".csv"):
+                try: ids |= set(pd.read_csv(f"{d}/{f}")["source_id"].astype(str))
+                except Exception: pass
+    return ids
+
+
 # ---------------------------------------------------------------- FILTRO "JÁ CONHECIDO"
 def simbad_cone(ra, dec, rad_as=3.0):
     q = ("SELECT TOP 5 main_id, otype, nbref, ra, dec FROM basic WHERE CONTAINS(POINT('ICRS',ra,dec),"
@@ -81,6 +158,66 @@ def simbad_cone(ra, dec, rad_as=3.0):
         except Exception:
             time.sleep(2)
     return None  # falha != vazio
+
+
+
+def simbad_lote(pos, rad_as=3.0, lote=15):
+    """Consulta SIMBAD em lotes (1 query por `lote` cones, OR de CONTAINS), backoff em 503. Retorna lista alinhada a `pos`; None = não checado."""
+    out = [None] * len(pos); falhas = 0
+    for k in range(0, len(pos), lote):
+        if falhas >= 2:  # disjuntor: SIMBAD fora do ar, não gastar a rodada; objetos ficam 'nao_checado' e NED assume
+            log("simbad_disjuntor"); break
+        sub = pos[k:k + lote]
+        cones = " OR ".join(f"CONTAINS(POINT('ICRS',ra,dec),CIRCLE('ICRS',{ra:.6f},{dec:.6f},{rad_as/3600:.6f}))=1" for ra, dec in sub)
+        q = f"SELECT main_id, otype, nbref, ra, dec FROM basic WHERE {cones}"
+        res = None
+        for t in range(2):
+            try:
+                r = requests.post(SIMBAD, data={"request": "doQuery", "lang": "adql", "format": "json", "query": q}, timeout=40)
+                if r.status_code == 200:
+                    j = r.json(); res = [dict(zip([c["name"] for c in j["metadata"]], row)) for row in j["data"]]; break
+            except Exception:
+                pass
+            time.sleep(8 * (t + 1))
+        if res is None: falhas += 1; continue
+        for i, (ra, dec) in enumerate(sub):
+            hit = []
+            for x in res:
+                dra = (x["ra"] - ra) * math.cos(math.radians(dec)); dd = x["dec"] - dec
+                if 3600 * math.hypot(dra, dd) <= rad_as: hit.append(x)
+            out[k + i] = hit
+        time.sleep(1)
+    return out
+
+
+NED = "https://ned.ipac.caltech.edu/tap/sync"
+HOST_TIPOS = {"G", "GiG", "GiC", "GiP", "BiC", "rG", "H2G", "LSB", "bCG", "SBG", "IG", "PaG", "EmG", "BClG", "AG?", "G?", "Sy1", "Sy2", "Sy?"}
+
+
+NED_CONHECIDO = {"SN", "Nova", "QSO", "AGN", "Blazar", "BLLac", "Star", "SNR", "PN", "WD", "BrownD", "VarStar", "Sy1", "Sy2"}
+
+
+def ned_lote(pos, rad_as=3.0, lote=15):
+    """Fallback/complemento do SIMBAD. Mesmo contrato: lista alinhada; None = não checado. Campos normalizados como no SIMBAD."""
+    out = [None] * len(pos)
+    for k in range(0, len(pos), lote):
+        sub = pos[k:k + lote]
+        cones = " OR ".join(f"CONTAINS(POINT('ICRS',ra,dec),CIRCLE('ICRS',{ra:.6f},{dec:.6f},{rad_as/3600:.6f}))=1" for ra, dec in sub)
+        q = f"SELECT prefname, prefphytype, ra, dec FROM NEDTAP.objdir WHERE {cones}"
+        res = None
+        for t in range(2):
+            try:
+                r = requests.post(NED, data={"request": "doQuery", "lang": "ADQL", "format": "json", "query": q}, timeout=60)
+                if r.status_code == 200:
+                    j = r.json(); res = [dict(zip([c["name"] for c in j["metadata"]], row)) for row in j["data"]]; break
+            except Exception:
+                pass
+            time.sleep(5)
+        if res is None: continue
+        for i, (ra, dec) in enumerate(sub):
+            out[k + i] = [{"main_id": "NED:" + str(x["prefname"]), "otype": x.get("prefphytype") or "?"} for x in res
+                          if 3600 * math.hypot((x["ra"] - ra) * math.cos(math.radians(dec)), x["dec"] - dec) <= rad_as]
+    return out
 
 
 def gaia_cone(ra, dec, rad_as=1.5):
@@ -99,8 +236,12 @@ def marcar_conhecidos(o, registro_ids=()):
     """Acrescenta colunas: conhecido (bool), motivo, simbad, gaia. Falha de consulta => 'nao_checado' (nunca vira 'novo')."""
     from concurrent.futures import ThreadPoolExecutor
     rows = [r for _, r in o.iterrows()]
+    pos = [(r["ra"], r["dec"]) for r in rows]
+    sims = simbad_lote(pos); neds = ned_lote(pos)
+    sims = [(a if a is not None else b) if b is None else ((a or []) + b if a is not None else b) for a, b in zip(sims, neds)]
     with ThreadPoolExecutor(8) as ex:
-        res = list(ex.map(lambda r: (simbad_cone(r["ra"], r["dec"]), gaia_cone(r["ra"], r["dec"])), rows))
+        gs = list(ex.map(lambda r: gaia_cone(r["ra"], r["dec"]), rows))
+    res = list(zip(sims, gs))
     mot, sim, gai = [], [], []
     for r, (s, g) in zip(rows, res):
         m = []
@@ -108,12 +249,12 @@ def marcar_conhecidos(o, registro_ids=()):
             m.append("sistema_solar")
         if isinstance(r.get("tns"), str) and r["tns"] not in ("nan", "None", ""):
             m.append("TNS:" + r["tns"])
-        if r["id"] in registro_ids:
-            m.append("registro_conhecidos")
-        if s is None: m.append("nao_checado_simbad")
+        if s is None: m.append("nao_checado_simbad_ned")
         else:
             for x in s:
-                m.append(f"SIMBAD:{x['main_id']}({x['otype']})")
+                ned = str(x["main_id"]).startswith("NED:")
+                pre = "hospedeira" if x["otype"] in HOST_TIPOS else (("NED" if x["otype"] in NED_CONHECIDO else "ned_ctx") if ned else "SIMBAD")
+                m.append(f"{pre}:{x['main_id']}({x['otype']})")
         if g is None: m.append("nao_checado_gaia")
         else:
             for x in g:
@@ -121,9 +262,11 @@ def marcar_conhecidos(o, registro_ids=()):
                     m.append(f"Gaia_estrela:{x['source_id']}")
                 else:
                     m.append(f"Gaia_fonte_sem_plx:{x['source_id']}")
+                if str(x["source_id"]) in registro_ids:
+                    m.append("registro_conhecidos")
         mot.append(";".join(m)); sim.append(s); gai.append(g)
     o = o.copy(); o["motivo"] = mot; o["simbad"] = sim; o["gaia"] = gai
-    o["conhecido"] = o["motivo"].apply(lambda s: any(k in s for k in ("sistema_solar", "TNS:", "registro", "Gaia_estrela")) or ("SIMBAD:" in s))
+    o["conhecido"] = o["motivo"].apply(lambda s: any(k in s for k in ("sistema_solar", "TNS:", "registro", "Gaia_estrela")) or ("SIMBAD:" in s) or ("NED:" in s))
     o["gaia_fonte"] = o["motivo"].str.contains("Gaia_fonte_sem_plx")
     o["nao_checado"] = o["motivo"].str.contains("nao_checado")
     return o
@@ -144,10 +287,35 @@ def historia(o):
 
 
 # ---------------------------------------------------------------- ESCORE
+def escore_ztf_linha(r):
+    s, w = 0.0, []
+    fam = lambda c: {"SN": "SN", "SNIa": "SN", "SNII": "SN", "SNIbc": "SN", "SLSN": "SN", "AGN": "AGN", "QSO": "AGN", "Blazar": "AGN"}.get(c, c)
+    if pd.notna(r["stamp_class"]) and pd.notna(r["lc_class"]) and fam(r["stamp_class"]) != fam(r["lc_class"]):
+        if r["stamp_class"] == "bogus" and (r["stamp_p"] or 0) > 0.5: s -= 2; w.append("stamp_bogus(-2)")
+        else: s += 2; w.append(f"classificadores_discordam({r['stamp_class']}/{r['lc_class']},+2)")
+    pm = np.nanmin([r["stamp_p"], r["lc_p"]]) if (pd.notna(r["stamp_p"]) or pd.notna(r["lc_p"])) else np.nan
+    if r["lc_class"] in ZTF_RARA: s += 2; w.append(f"classe_rara_lc({r['lc_class']},+2)")
+    if pd.notna(pm) and pm < 0.5: s += 1; w.append(f"prob_baixa({pm:.2f},+1)")
+    if r["stellar"] is False or r["stellar"] == 0: s += 1; w.append("nao_estelar(+1)")
+    if r["ndet"] >= 15: s += 1; w.append(f"{int(r['ndet'])}_deteccoes(+1)")
+    if r["last"] - r["first"] >= 10: s += 1; w.append(f"{r['last']-r['first']:.0f}_d_de_historia(+1)")
+    if r.get("gaia_fonte"): s -= 1; w.append("fonte_Gaia(-1)")
+    if r.get("nao_checado"): s -= 3; w.append("anterioridade_nao_checada(-3)")
+    return s, w
+
+
 def escore_estranho(o):
     """Pontos aditivos, transparentes. Nenhum peso foi ajustado em dado real (v0.1)."""
     s = np.zeros(len(o)); why = [[] for _ in range(len(o))]
     for i, (_, r) in enumerate(o.iterrows()):
+        if r["fonte"] == "ztf":
+            s[i], why[i] = escore_ztf_linha(r); continue
+        if r["fonte"].startswith("arquivo_"):
+            s[i] = -math.log10(max(r["pmin"], 1e-6)); why[i] = [f"pmin={r['pmin']:.3g}"]
+            if r.get("spectype") == "STAR": s[i] -= 1; why[i].append("tipo_STAR(-1)")
+            if r.get("gaia_fonte"): s[i] -= 1; why[i].append("fonte_Gaia(-1)")
+            if r.get("nao_checado"): s[i] -= 3; why[i].append("anterioridade_nao_checada(-3)")
+            continue
         if "hostless_candidate" in str(r["tags"]): s[i] += 2; why[i].append("sem_hospedeira(+2)")
         if r["dflux_rel"] > 1.0 and r["dt_h"] > 3: s[i] += 2; why[i].append(f"variacao_rapida({r['dflux_rel']:.1f}x em {r['dt_h']:.0f}h,+2)")
         if r["mag_max"] < 19.5: s[i] += 1; why[i].append(f"brilhante(m={r['mag_max']:.1f},+1)")
@@ -201,57 +369,85 @@ def figura(sel, path):
     n = len(sel)
     fig, ax = plt.subplots(n, 3, figsize=(8.4, 2.9 * max(n, 1)), squeeze=False, facecolor="#0b1020")
     for i, (_, r) in enumerate(sel.iterrows()):
-        ims = [(cutout_ls(r["ra"], r["dec"]), "Legacy Survey DR10 (observado)"), (cutout_fink(r["sid"], "Science"), "Rubin ciência (observado)"),
-               (cutout_fink(r["sid"], "Difference"), "Rubin diferença (observado)")]
+        if r["fonte"] == "rubin":
+            ims = [(cutout_ls(r["ra"], r["dec"]), "Legacy Survey DR10, 0,5\"/px (observado)"), (cutout_fink(r["sid"], "Science"), "Rubin Science via Fink (observado)"),
+                   (cutout_fink(r["sid"], "Difference"), "Rubin Difference via Fink (observado)")]
+        else:
+            ims = [(cutout_ls(r["ra"], r["dec"]), "Legacy Survey DR10, 0,5\"/px (observado)"), (cutout_ls(r["ra"], r["dec"], pix=0.15, size=256), "zoom 0,15\"/px (observado)"),
+                   (cutout_ls(r["ra"], r["dec"], pix=2.0, size=256), "campo 2\"/px (observado)")]
         for j, (im, t) in enumerate(ims):
             a = ax[i][j]; a.axis("off")
             if im is not None: a.imshow(im)
             else: a.text(0.5, 0.5, "sem imagem", color="w", ha="center", va="center", transform=a.transAxes)
-            if i == 0: a.set_title(t, color="#9fd3ff", fontsize=8)
+            a.text(0.5, 0.015, t, color="#9fd3ff", fontsize=6, ha="center", va="bottom", transform=a.transAxes, bbox=dict(fc="#0b1020", ec="none", alpha=.7))
         ax[i][0].text(0.02, 0.97, f"#{i+1} {r['id']}", color="w", fontsize=8, va="top", transform=ax[i][0].transAxes,
                       bbox=dict(fc="#0b1020", ec="none", alpha=.6))
     fig.tight_layout(); fig.savefig(path, dpi=130, facecolor=fig.get_facecolor()); plt.close(fig)
 
 
+def processa(o, nome, max_consulta, reg, ledger):
+    """escore barato -> consulta SIMBAD/Gaia nos mais promissores -> reescore dos não conhecidos."""
+    if o.empty: return o, o
+    o = o.copy(); o["gaia_fonte"] = False; o["nao_checado"] = False
+    if nome == "rubin": o = historia(o)
+    o = escore_estranho(o).sort_values("escore", ascending=False).head(max_consulta)
+    o = marcar_conhecidos(o, reg)
+    ledger.append({"etapa": "filtro_conhecido", "fonte": nome, "consultados": len(o), "conhecidos": int(o["conhecido"].sum()), "nao_checados": int(o["nao_checado"].sum())})
+    novos = escore_estranho(o[~o["conhecido"]].drop(columns=["escore", "porque"]))
+    novos["pct"] = novos["escore"].rank(pct=True) if len(novos) else []
+    return o, novos.sort_values(["escore", "n_alert"], ascending=False)
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True); ap.add_argument("--hours", type=float, default=36)
     ap.add_argument("--top", type=int, default=5); ap.add_argument("--max_simbad", type=int, default=120)
+    ap.add_argument("--fontes", default="rubin,ztf,arquivo")
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
-    ledger = []; hoje = utcnow().strftime("%Y%m%d")
-    o = fonte_rubin(a.hours, ledger); n_obj = len(o); log("fonte_rubin", n_objetos=n_obj)
-    if o.empty:
+    ledger = []; hoje = utcnow().strftime("%Y%m%d"); reg = carregar_registro(); ledger.append({"registro_ids": len(reg)})
+    fontes = {"rubin": lambda: fonte_rubin(a.hours, ledger), "ztf": lambda: fonte_ztf(ledger), "arquivo": lambda: fonte_arquivo(ledger)}
+    cons, nov = [], {}
+    for nm in a.fontes.split(","):
+        try: o = fontes[nm]()
+        except Exception as e:
+            log("fonte_erro", fonte=nm, err=str(e)); ledger.append({"fonte": nm, "erro": str(e)}); continue
+        log("fonte", nome=nm, n=len(o))
+        grupos = [(g, x) for g, x in o.groupby("fonte")] if len(o) else []
+        for g, x in grupos:
+            c, n = processa(x, "rubin" if g == "rubin" else g, a.max_simbad if not g.startswith("arquivo") else 60, reg, ledger)
+            if len(c): cons.append(c)
+            if len(n): nov[g] = n
+    if not nov:
         log("sem_dados"); return 2
-    # pré-escore barato antes de consultar SIMBAD/Gaia (limita custo): fica com os max_simbad mais promissores
-    o = historia(o)
-    o = escore_estranho(o.assign(nao_checado=False, gaia_fonte=False)).sort_values("escore", ascending=False).head(a.max_simbad)
-    o = marcar_conhecidos(o)
-    ledger.append({"etapa": "filtro_conhecido", "consultados": len(o), "conhecidos": int(o["conhecido"].sum()), "nao_checados": int(o["nao_checado"].sum())})
-    novos = escore_estranho(o[~o["conhecido"]].drop(columns=["escore", "porque"]))
-    novos = novos.sort_values(["escore", "snr_max"], ascending=False)
-    # funil estranho = top por escore; funil bonito = top por beleza do hospedeiro entre os que têm imagem
-    est = novos.head(a.top).copy()
-    cand_b = novos.head(40).copy(); cand_b["beleza"] = [beleza(cutout_ls(r.ra, r.dec)) for r in cand_b.itertuples()]
+    allc = pd.concat(cons, ignore_index=True); allc.drop(columns=["simbad", "gaia"], errors="ignore").to_csv(f"{a.out}/todos_consultados_{hoje}.csv", index=False)
+    todos_novos = pd.concat(nov.values(), ignore_index=True)
+    cols = ["id", "fonte", "sid", "ra", "dec", "mag_max", "snr_max", "n_alert", "nights", "pos_rms_as", "tags", "escore", "pct", "porque", "motivo"]
+    # funil estranho: round-robin entre fontes (melhor percentil de cada uma), só quem tem escore > 0
+    est, filas = [], {k: v[v["escore"] > 0].copy() for k, v in nov.items()}
+    while len(est) < a.top and any(len(v) for v in filas.values()):
+        for k in list(filas):
+            if len(filas[k]) and len(est) < a.top: est.append(filas[k].iloc[0]); filas[k] = filas[k].iloc[1:]
+    est = pd.DataFrame(est)
+    # funil bonito: beleza do cutout LS DR10 entre os 40 melhores por escore
+    cand_b = todos_novos[todos_novos["escore"] > 0].sort_values("escore", ascending=False).head(40).copy()
+    cand_b["beleza"] = [beleza(cutout_ls(r.ra, r.dec)) for r in cand_b.itertuples()]
     bel = cand_b.sort_values("beleza", ascending=False).head(a.top)
-    cols = ["id", "ra", "dec", "mag_max", "snr_max", "n_alert", "nights", "pos_rms_as", "dflux_rel", "dt_h", "tags", "escore", "porque", "motivo"]
-    est[cols].to_csv(f"{a.out}/funil_estranho_{hoje}.csv", index=False)
-    bel[cols + ["beleza"]].to_csv(f"{a.out}/funil_bonito_{hoje}.csv", index=False)
-    o.drop(columns=["simbad", "gaia"]).to_csv(f"{a.out}/todos_consultados_{hoje}.csv", index=False)
+    est[cols].to_csv(f"{a.out}/funil_estranho_{hoje}.csv", index=False); bel[cols + ["beleza"]].to_csv(f"{a.out}/funil_bonito_{hoje}.csv", index=False)
     sel = pd.concat([est.head(3), bel[~bel["id"].isin(est.head(3)["id"])].head(2)]).head(a.top)
     figura(sel, f"{a.out}/manha_{hoje}.png")
-    # relatório
-    L = [f"# Caçador diário NEXO, {hoje} (v0.1)", "", "Rótulo: **suspeitamos**. Nenhum objeto tem anterioridade completa; só SIMBAD (3\"), Gaia DR3 (1,5\"), TNS via Fink e registro_conhecidos.", "",
-         f"Fonte: Rubin via Fink, últimas {a.hours:.0f} h. Alertas pós-qualidade: {[x for x in ledger if x.get('fonte')=='rubin_qualidade'][0]['depois']}; objetos únicos: {n_obj}; consultados no SIMBAD/Gaia: {len(o)}; conhecidos: {int(o['conhecido'].sum())}; novos: {len(novos)}.", ""]
+    resumo = "; ".join(f"{x['fonte']}: {x['consultados']} consultados, {x['conhecidos']} conhecidos" for x in ledger if x.get("etapa") == "filtro_conhecido")
+    L = [f"# Caçador diário NEXO, {hoje} (v0.3)", "", "Rótulo: **suspeitamos**. Anterioridade só parcial: SIMBAD/NED (3\"), Gaia DR3 (1,5\"), TNS/SSO via Fink, registro_conhecidos.", "", f"Fontes e filtro: {resumo}.", ""]
     for i, r in enumerate(sel.itertuples(), 1):
         funil = "bonito" if r.id in set(bel["id"]) and r.id not in set(est["id"]) else "estranho"
-        L += [f"## {i}. {r.id} ({funil})", f"- RA/Dec {r.ra:.5f} {r.dec:+.5f}; m_AB(max)={r.mag_max:.2f}; S/N={r.snr_max:.0f}; {int(r.n_alert)} alertas em {r.dt_h:.1f} h; variação relativa {r.dflux_rel:.2f}",
-              f"- Tags Fink: {r.tags}", f"- Escore estranho {r.escore:g}: {r.porque}", f"- Filtro de conhecidos: {r.motivo or 'nada encontrado'}",
+        L += [f"## {i}. {r.id} ({funil}; fonte {r.fonte})", f"- RA/Dec {r.ra:.5f} {r.dec:+.5f}; tags: {r.tags}", f"- m_AB(max)={r.mag_max:.2f}; S/N={r.snr_max:.0f}; alertas/detecções {int(r.n_alert)}; noites/dias {r.nights:.0f}; rms posição {r.pos_rms_as:.2f}\"" if pd.notna(r.mag_max) else f"- alertas/detecções {int(r.n_alert)}; noites/dias {r.nights:.0f}",
+              f"- Escore {r.escore:g} (percentil {r.pct:.2f} na sua fonte): {r.porque}", f"- Filtro de conhecidos: {r.motivo or 'nada encontrado'}",
               f"- Viewer: https://www.legacysurvey.org/viewer?ra={r.ra:.5f}&dec={r.dec:.5f}&layer=ls-dr10&zoom=15", ""]
-    L += ["## Limites", "- Escores v0.1 são aditivos e NÃO calibrados; sem injeção-recuperação ainda. Ranking, não detecção.",
-          "- Transiente sem espectro: classe desconhecida. 'Exótico' aqui = sem contraparte nos catálogos acima, não = novo tipo.",
-          "- Metade B lacrada: nenhuma fonte de arquivo B é lida."]
+    L += ["## Limites", "- Escores aditivos, ver calibracao/ (injeção-recuperação de controle positivo). Ranking, não detecção.",
+          "- Sem espectro: 'exótico' = sem contraparte nos catálogos acima, não = novo tipo.",
+          "- Fonte arquivo (ANOM-PIX) tem recall <50% e topo dominado por falhas conhecidas do Redrock; entra só com o filtro Gaia/SIMBAD.",
+          "- Metade B lacrada: o registro de conhecidos só fornece IDs de exclusão."]
     open(f"{a.out}/RELATORIO_{hoje}.md", "w").write("\n".join(L))
     json.dump(ledger, open(f"{a.out}/ledger_{hoje}.json", "w"), indent=1, default=str)
-    h = {f: hashlib.sha256(open(f"{a.out}/{f}", "rb").read()).hexdigest() for f in sorted(os.listdir(a.out)) if not f.startswith("SHA")}
+    h = {f: hashlib.sha256(open(f"{a.out}/{f}", "rb").read()).hexdigest() for f in sorted(os.listdir(a.out)) if not f.startswith("SHA") and os.path.isfile(f"{a.out}/{f}")}
     open(f"{a.out}/SHA256SUMS_{hoje}.txt", "w").write("\n".join(f"{v}  {k}" for k, v in h.items()))
     log("pronto", out=a.out, sel=list(sel["id"]))
     return 0

@@ -1,0 +1,5 @@
+# Calibração do escore (18/12/2026), controle positivo possível hoje
+Teste: pool ZTF/ALeRCE de 435 objetos novos (primeira detecção <=60 d, ndet>=6), escore v0.2 sem filtro de classe; controle "exótico" = classe SLSN/TDE/CV-Nova do lc_classifier (8 objetos; classe vem de classificador, não de rótulo espectroscópico).
+Resultado: AUC 0,25 (p=0,999 para "controle pontua mais"): o escore ANTI-correlacionava, porque estrelas variáveis/periódicas (CEP, E, RRL, LPV, YSO, Periodic-Other) empatavam no topo (score 6, 74% do pool).
+Correção (v0.3, escolhida DEPOIS de ver o resultado, exploratória): excluir classes estelares/periódicas e asteroides; bônus +2 para classe rara (SLSN, TDE). Pool resultante 106 objetos; topo 6% tem 13 AGN, 6 SLSN, 5 SNIa, 2 QSO, 1 SNII (AGN/QSO variáveis ainda dominam, o filtro SIMBAD deve tirar os conhecidos).
+LIMITE: o controle positivo agora é circular (a classe rara entra no escore), então AUC pós-correção NÃO é evidência de poder. Falta rótulo espectroscópico independente (TNS devolve 403 daqui). Para o Rubin não há controle algum; escore Rubin segue não calibrado.
