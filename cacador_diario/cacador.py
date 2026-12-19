@@ -467,7 +467,7 @@ def snapshot_bts(hoje):
     if os.path.exists(f): return
     import gzip
     r = requests.get("https://sites.astro.caltech.edu/ztf/bts/explorer.php?f=s&subsample=trans&classstring=&format=csv", timeout=300)
-    if r.status_code != 200 or not r.text.startswith("\nZTFID") and not r.text.startswith("ZTFID"): raise RuntimeError(f"BTS HTTP {r.status_code}")
+    if r.status_code != 200 or "ZTFID" not in r.text[:20]: raise RuntimeError(f"BTS HTTP {r.status_code}")
     with gzip.open(f, "wt") as g: g.write(r.text)
     ent = {"data": hoje, "utc": utcnow().isoformat(timespec="seconds"), "sha256_gz": hashlib.sha256(open(f, "rb").read()).hexdigest(), "linhas": r.text.count("\n")}
     open(f"{d}/SNAPSHOTS.jsonl", "a").write(json.dumps(ent) + "\n"); log("bts_snapshot", **ent)
