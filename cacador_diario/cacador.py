@@ -480,12 +480,13 @@ def main():
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     ledger = []; hoje = utcnow().strftime("%Y%m%d"); reg = carregar_registro(); ledger.append({"registro_ids": len(reg)})
     fontes = {"rubin": lambda: fonte_rubin(a.hours, ledger), "ztf": lambda: fonte_ztf(ledger), "arquivo": lambda: fonte_arquivo(ledger)}
-    cons, nov = [], {}
+    cons, nov = [], {}; parcial = []
     for nm in a.fontes.split(","):
         try: o = fontes[nm]()
         except Exception as e:
             log("fonte_erro", fonte=nm, err=str(e)); ledger.append({"fonte": nm, "erro": str(e)}); continue
         log("fonte", nome=nm, n=len(o))
+        if nm in ("rubin", "ztf") and len(o) == 0: parcial.append(nm); log("FONTE_VAZIA_RODADA_PARCIAL", fonte=nm)
         grupos = [(g, x) for g, x in o.groupby("fonte")] if len(o) else []
         for g, x in grupos:
             c, n = processa(x, "rubin" if g == "rubin" else g, a.max_simbad if not g.startswith("arquivo") else 60, reg, ledger)
@@ -510,7 +511,7 @@ def main():
     sel = pd.concat([est.head(3), bel[~bel["id"].isin(est.head(3)["id"])].head(2)]).head(a.top)
     figura(sel, f"{a.out}/manha_{hoje}.png")
     resumo = "; ".join(f"{x['fonte']}: {x['consultados']} consultados, {x['conhecidos']} conhecidos" for x in ledger if x.get("etapa") == "filtro_conhecido")
-    L = [f"# Caçador diário NEXO, {hoje} (v0.4)", "", "> **RANKING NÃO CALIBRADO.** O escore é um índice de ordenação, não probabilidade de exotismo. A AUC do BTS (0,78) é retrospectiva, em objetos com curva de 30 d; não se aplica ao top-k diário (objetos jovens, pré-filtro e fallback). Validação em curso: teste prospectivo (prospectivo/).", "", "Rótulo: **suspeitamos**. Anterioridade só parcial: SIMBAD/NED (3\"), Gaia DR3 (1,5\"), TNS/SSO via Fink, registro_conhecidos.", "", f"Fontes e filtro: {resumo}.", ""]
+    L = [f"# Caçador diário NEXO, {hoje} (v0.4)", ""] + ([f"> **RODADA PARCIAL: fontes fora do ar ({', '.join(parcial)}).** Lote prospectivo não congelado.", ""] if parcial else []) + [ "> **RANKING NÃO CALIBRADO.** O escore é um índice de ordenação, não probabilidade de exotismo. A AUC do BTS (0,78) é retrospectiva, em objetos com curva de 30 d; não se aplica ao top-k diário (objetos jovens, pré-filtro e fallback). Validação em curso: teste prospectivo (prospectivo/).", "", "Rótulo: **suspeitamos**. Anterioridade só parcial: SIMBAD/NED (3\"), Gaia DR3 (1,5\"), TNS/SSO via Fink, registro_conhecidos.", "", f"Fontes e filtro: {resumo}.", ""]
     for i, r in enumerate(sel.itertuples(), 1):
         funil = "bonito" if r.id in set(bel["id"]) and r.id not in set(est["id"]) else "estranho"
         L += [f"## {i}. {r.id} ({funil}; fonte {r.fonte})", f"- RA/Dec {r.ra:.5f} {r.dec:+.5f}; tags: {r.tags}", f"- m_AB(max)={r.mag_max:.2f}; S/N={r.snr_max:.0f}; alertas/detecções {int(r.n_alert)}; noites/dias {r.nights:.0f}; rms posição {r.pos_rms_as:.2f}\"" if pd.notna(r.mag_max) else f"- alertas/detecções {int(r.n_alert)}; noites/dias {r.nights:.0f}",
@@ -526,8 +527,11 @@ def main():
     open(f"{a.out}/SHA256SUMS_{hoje}.txt", "w").write("\n".join(f"{v}  {k}" for k, v in h.items()))
     try: snapshot_bts(hoje)
     except Exception as e: log("bts_snapshot_erro", err=str(e))
-    try: congela_prospectivo(a.out, hoje, todos_novos, est, bel, ledger)
-    except Exception as e: log("prospectivo_erro", err=str(e))
+    if parcial:   # não congela lote prospectivo com fonte fora do ar (o pool seria incomparável entre dias)
+        open(f"{a.out}/RODADA_PARCIAL.txt", "w").write("Fontes vazias/fora do ar: " + ",".join(parcial) + ". Lote prospectivo NÃO congelado.\n"); log("prospectivo_nao_congelado", fontes=parcial)
+    else:
+        try: congela_prospectivo(a.out, hoje, todos_novos, est, bel, ledger)
+        except Exception as e: log("prospectivo_erro", err=str(e))
     log("pronto", out=a.out, sel=list(sel["id"]))
     return 0
 
