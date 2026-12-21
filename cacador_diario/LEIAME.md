@@ -28,3 +28,6 @@ Primeira rodada (run1) rodou com escore sem movimento/noites e mostrou 5 candida
 
 ## 20/12: queda de fontes
 Se Rubin ou ZTF volta 0 linhas, a rodada vira RODADA PARCIAL e NÃO congela o pool prospectivo (RODADA_PARCIAL.txt). Em 20/12 Fink/ALeRCE caíram 7h45–8h05 BRT; rodada refeita completa e congelada às ~11:31Z (ledger 20261220, pool 160).
+
+## 21/12
+Rodada completa sem queda de fonte; ledger 20261221 (pool 159). SIMBAD Harvard em disjuntor, NED cobriu. Janelas prospectivas ainda imaturas.
