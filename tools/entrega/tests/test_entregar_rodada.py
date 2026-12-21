@@ -48,11 +48,12 @@ class Fluxo(unittest.TestCase):
         self.assertEqual(E.main(["fila-ok", "--recibo", self.rec, "--releitura", str(self.linha_relida()), "--linha", "3365"]), 0)
         self.assertEqual(self.R()["estado"], "NA_FILA")
         with mock.patch("subprocess.run", return_value=mock.Mock(returncode=0, stdout="https://x/c1\n", stderr="")) as m:
-            self.assertEqual(E.main(["pr", "--recibo", self.rec]), 0)
-            body = m.call_args[0][0][-3]
+            self.assertEqual(E.main(["pr", "--recibo", self.rec, "--postar"]), 0)
+            body = m.call_args[0][0][-3].removeprefix("body=")
             self.assertIn("ID_REL", body)
+            self.assertTrue(body.startswith("[CAMP-X/r01] 20261221-1500Z-HEDRON-CAMP-X-R01 — "))
         self.assertEqual(self.R()["estado"], "NOTIFICADO")
-        self.assertEqual(E.main(["pr", "--recibo", self.rec]), 1)  # nao repete sem --forcar
+        self.assertEqual(E.main(["pr", "--recibo", self.rec, "--postar"]), 1)  # nao repete sem --forcar
         ficha = (self.d / "entregas" / "FICHA_CAMP-X_r01.md").read_text()
         self.assertIn("Proximo teste", ficha)
 
@@ -109,6 +110,50 @@ class Fluxo(unittest.TestCase):
         self.drive("CAMP-X_r01_RESULTADO.md", trunc)
         self.assertEqual(self.drive("CAMP-X_r01_RESULTADO.md", self.rel, "ID"), 0)
         self.assertNotIn("ultima_falha", self.R())
+
+
+    def test_repasse_sem_postar_e_pr_ok(self):
+        self.ate_drive()
+        E.main(["fila", "--recibo", self.rec])
+        E.main(["fila-ok", "--recibo", self.rec, "--releitura", str(self.linha_relida()), "--linha", "3365"])
+        with mock.patch("subprocess.run") as m:
+            self.assertEqual(E.main(["pr", "--recibo", self.rec]), 0)
+            m.assert_not_called()
+        self.assertEqual(self.R()["estado"], "NA_FILA")
+        self.assertEqual(E.main(["pr-ok", "--recibo", self.rec, "--url", "http://x"]), 1)
+        self.assertEqual(E.main(["pr-ok", "--recibo", self.rec, "--url", "https://github.com/bydenoso/nexo-mural/pull/1#issuecomment-1"]), 0)
+        self.assertEqual(self.R()["estado"], "NOTIFICADO")
+
+    def test_linha_segue_agents_secao4(self):
+        self.ate_drive()
+        row = E.linha_fila(self.R())
+        self.assertEqual(row[4], "RESULTADO")
+        self.assertEqual(row[5], "CAMP-X/r01")
+        self.assertTrue(all(x.startswith("ID_") for x in row[8].split()))
+        h = json.loads(row[9])
+        self.assertEqual(h["state"], "completed")
+        self.assertEqual(h["fila_id"], row[1])
+
+    def test_resumo_acima_de_300_e_rodada_invalida(self):
+        base = ["abrir", "--frente", "F", "--relatorio", str(self.rel), "--resultado", "x" * 301,
+                "--onde-parou", "o", "--proximo-teste", "t", "--destrava", "d", "--now", NOW]
+        self.assertEqual(E.main(base + ["--rodada", "r02"]), 1)
+        base[base.index("x" * 301)] = "ok"
+        self.assertEqual(E.main(base + ["--rodada", "rodada2"]), 1)
+
+    def test_chave_igual_a_da_trava_compartilhada(self):
+        import io, contextlib, subprocess
+        h = "ab" * 32
+        out = subprocess.run([sys.executable, str(Path(E.__file__).parent / "remote_lease.py"), "key", "CAMP-X/r01", "v1", h],
+                             capture_output=True, text=True).stdout.strip()
+        self.assertEqual(E.chave_trava("CAMP-X/r01", "v1", h), out)
+
+    def test_lease_vai_para_a_nota_e_comando_finish(self):
+        E.main(["abrir", "--frente", "CAMP-Y", "--rodada", "r01", "--relatorio", str(self.rel), "--resultado", "R",
+                "--onde-parou", "O", "--proximo-teste", "T", "--destrava", "D", "--run-key", "k" * 64,
+                "--generation", "g1", "--now", NOW])
+        rec = str(self.d / "entregas" / "recibo_20261221-1500Z-HEDRON-CAMP-Y-R01.json")
+        self.assertEqual(json.loads(Path(rec).read_text())["lease"]["generation"], "g1")
 
 
 if __name__ == "__main__":

@@ -13,7 +13,9 @@ Passos (cada um grava o recibo; falha => exit 1 e o motivo fica no recibo):
   ficha     gera a ficha da frente/rodada (leva o link do relatorio)
   fila      emite a linha da FILA (11 colunas) e o payload appendCells
   fila-ok   confere a linha RELIDA da FILA contra o recibo; registra o numero real
-  pr        so roda com Drive e FILA conferidos; comenta no PR (ou --dry-run)
+  pr        so roda com Drive e FILA conferidos; imprime o texto do PR (--postar comenta via gh)
+  pr-ok     registra a URL do comentario feito pela campainha
+  chave     chave da trava compartilhada (mesma formula do remote_lease.py)
   status    estado, proximo passo e motivo da ultima falha
 Veja README_ENTREGA.md.
 """
@@ -106,6 +108,21 @@ def slug(s):
     return re.sub(r"[^A-Za-z0-9._-]+", "-", s).strip("-")
 
 
+def run_id(frente, rodada):
+    if not re.fullmatch(r"r\d{2,}", rodada):
+        raise Falha(f"rodada deve ser rNN (ex.: r01), veio {rodada!r}")
+    return f"{frente if frente.startswith('CAMP-') else 'CAMP-' + frente}/{rodada}"
+
+
+def chave_trava(pergunta, versao, input_sha256):
+    """Mesma formula da trava compartilhada (remote_lease key); fonte unica."""
+    import hashlib as h
+    if not re.fullmatch(r"[0-9a-f]{64}", input_sha256):
+        raise Falha("sha256 dos insumos invalido")
+    return h.sha256(json.dumps([pergunta, versao, input_sha256], ensure_ascii=False,
+                               separators=(",", ":")).encode()).hexdigest()
+
+
 def drive_url(fid):
     return f"https://drive.google.com/file/d/{fid}/view"
 
@@ -188,6 +205,12 @@ def cmd_abrir(a):
         crit = abre(p)  # Falha propaga antes de criar recibo
         arts.append({"local": str(p), "drive_name": f"{slug(a.frente)}_{slug(a.rodada)}_{p.name}",
                      "sha256": sha256_file(p), "bytes": p.stat().st_size, "abre": crit})
+    rid = run_id(a.frente, a.rodada)
+    resumo = a.resumo or a.resultado
+    if len(resumo) > 300:
+        raise Falha(f"resumo tem {len(resumo)} caracteres; o limite da FILA e 300")
+    if bool(a.run_key) != bool(a.generation):
+        raise Falha("--run-key e --generation andam juntos (trava ja reivindicada)")
     ts = agora(a.now)
     fila_id = (f"{ts[:10].replace('-', '')}-{ts[11:16].replace(':', '')}Z-"
                f"{slug(a.de).upper()}-{slug(a.frente).upper()}-{slug(a.rodada).upper()}")
@@ -195,8 +218,9 @@ def cmd_abrir(a):
     arts.append({"local": str(ficha_local), "drive_name": ficha_local.name, "sha256": "",
                  "bytes": 0, "abre": "a gerar", "ficha": True})
     r = {"versao_recibo": 1, "frente": a.frente, "rodada": a.rodada, "de": a.de,
-         "campanha": a.campanha or a.frente, "fila_id": fila_id, "estado": "PREPARADO",
-         "criada": ts, "atualizada": ts, "resumo_fila": a.resumo or a.resultado,
+         "campanha": rid, "fila_id": fila_id,
+         "lease": ({"run_key": a.run_key, "owner": a.de.upper(), "generation": a.generation} if a.run_key else None), "estado": "PREPARADO",
+         "criada": ts, "atualizada": ts, "resumo_fila": resumo,
          "pasta_drive": f"NEXO_dados/{slug(a.frente)} (subpasta da frente, pai {DRIVE_ROOT})",
          "artefatos": arts,
          "ficha": {"responsavel": a.responsavel or a.de, "resultado": a.resultado,
@@ -271,12 +295,17 @@ def cmd_ficha(a):
 
 
 def linha_fila(r):
+    """RESULTADO (tipo vigente do AGENTS §4) com contrato de passagem em JSON na nota (le o painel)."""
     rel = r["artefatos"][0]
     fic = next(y for y in r["artefatos"] if y.get("ficha"))
     insumos = " ".join(y["drive_id"] for y in r["artefatos"])
-    nota = (f"rodada={r['rodada']}; relatorio={drive_url(rel['drive_id'])}; sha256={rel['sha256']}; "
-            f"ficha={drive_url(fic['drive_id'])}; estado_entrega=NO_DRIVE (abriu, hash conferido)")
-    return [r["criada"], r["fila_id"], r["de"], "LUMIA", "ENTREGA", r["campanha"], "",
+    lease = r.get("lease") or {}
+    nota = json.dumps({"fila_id": r["fila_id"], "run_key": lease.get("run_key"), "owner": r["de"],
+                       "lease_expires": None, "state": "completed", "receipt": drive_url(rel["drive_id"]),
+                       "dependency": None, "entrega": {"rodada": r["rodada"], "sha256": rel["sha256"],
+                       "ficha": drive_url(fic["drive_id"]), "estado_entrega": "NO_DRIVE (abriu, hash conferido pelo emissor)"}},
+                      ensure_ascii=False, separators=(",", ":"))
+    return [r["criada"], r["fila_id"], r["de"], "LUMIA", "RESULTADO", r["campanha"], "",
             r["resumo_fila"], insumos, nota, ""]
 
 
@@ -323,17 +352,20 @@ def cmd_fila_ok(a):
         r.pop("ultima_falha", None)
         grava(p, r)
         print(f"OK: FILA linha {a.linha} confere (id, hash, links). proximo: pr --recibo {p}")
+        if r.get("lease"):
+            L = r["lease"]
+            print(f"[trava] encerrar: python3 remote_lease.py finish {L['run_key']} {L['owner']} "
+                  f"--generation {L['generation']} --receipt {drive_url(r['artefatos'][0]['drive_id'])}")
     except Falha as e:
         falha_no_recibo(p, r, "fila-ok", str(e))
         raise
 
 
 def texto_pr(r):
-    fic = next(y for y in r["artefatos"] if y.get("ficha"))
+    """Formato do AGENTS §4: [TAG] id-da-linha — 1 frase + link do Drive."""
     rel = r["artefatos"][0]
-    return (f"[ENTREGA:{r['campanha']}] {r['rodada']} no Drive e na FILA (linha {r['fila']['linha']}, "
-            f"id {r['fila_id']}). Relatorio: {drive_url(rel['drive_id'])} | Ficha: {drive_url(fic['drive_id'])}"
-            + FOOTER)
+    return (f"[{r['campanha']}] {r['fila_id']} — {r['rodada']} entregue e conferido (FILA linha {r['fila']['linha']}): "
+            f"{drive_url(rel['drive_id'])}" + FOOTER)
 
 
 def cmd_pr(a):
@@ -344,27 +376,46 @@ def cmd_pr(a):
         if r["estado"] == "NOTIFICADO" and not a.forcar:
             raise Falha("campainha ja tocada; --forcar para repetir")
         corpo = texto_pr(r)
-        if a.dry_run:
-            print(corpo)
+        if not a.postar:
+            print("PARA O PR (repasse pelo coordenador; depois registre com pr-ok --url):\n" + corpo)
             return
         out = subprocess.run(["gh", "api", f"repos/{PR_REPO}/issues/{PR_NUMBER}/comments",
                               "-f", f"body={corpo}", "--jq", ".html_url"], capture_output=True, text=True)
         if out.returncode:
             raise Falha(f"gh falhou: {out.stderr.strip()[:300]}")
-        r["pr"] = {"url": out.stdout.strip(), "ts": agora(a.now)}
-        r["estado"], r["atualizada"] = "NOTIFICADO", r["pr"]["ts"]
-        r.pop("ultima_falha", None)
-        grava(p, r)
-        print("campainha:", r["pr"]["url"])
+        _notificado(p, r, out.stdout.strip(), a.now)
     except Falha as e:
         falha_no_recibo(p, r, "pr", str(e))
         raise
 
 
+def _notificado(p, r, url, now):
+    r["pr"] = {"url": url, "ts": agora(now)}
+    r["estado"], r["atualizada"] = "NOTIFICADO", r["pr"]["ts"]
+    r.pop("ultima_falha", None)
+    grava(p, r)
+    print("campainha:", url)
+
+
+def cmd_pr_ok(a):
+    p, r = carrega(a)
+    try:
+        if r["estado"] != "NA_FILA" or not a.url.startswith("https://github.com/"):
+            raise Falha("pr-ok exige estado NA_FILA e a URL https do comentario")
+        _notificado(p, r, a.url, a.now)
+    except Falha as e:
+        falha_no_recibo(p, r, "pr-ok", str(e))
+        raise
+
+
+def cmd_chave(a):
+    print(chave_trava(a.pergunta, a.versao, a.input_sha256))
+
+
 def cmd_status(a):
     p, r = carrega(a)
     prox = {"PREPARADO": "subir arquivos e drive-ok; depois ficha", "NO_DRIVE": "fila e fila-ok",
-            "NA_FILA": "pr", "NOTIFICADO": "nada: entrega fechada (aceite cientifico e outro estado)"}[r["estado"]]
+            "NA_FILA": "pr (e pr-ok)", "NOTIFICADO": "nada: entrega fechada (aceite cientifico e outro estado)"}[r["estado"]]
     print(f"{r['frente']}/{r['rodada']}  estado={r['estado']}  proximo={prox}")
     for x in r["artefatos"]:
         print(f"  {x['drive_name']}: " + (drive_url(x["drive_id"]) if x.get("drive_id") else "NAO esta no Drive"))
@@ -382,8 +433,9 @@ def main(argv=None):
     s.add_argument("--anexo", action="append")
     s.add_argument("--de", default="HEDRON")
     s.add_argument("--responsavel")
-    s.add_argument("--campanha")
     s.add_argument("--resumo")
+    s.add_argument("--run-key", help="chave da trava ja reivindicada (remote_lease.py key/claim)")
+    s.add_argument("--generation", help="geracao devolvida pelo claim")
     s.add_argument("--resultado", required=True)
     s.add_argument("--onde-parou", required=True)
     s.add_argument("--proximo-teste", required=True)
@@ -411,10 +463,20 @@ def main(argv=None):
     s.set_defaults(f=cmd_fila_ok)
     s = sp.add_parser("pr")
     s.add_argument("--recibo", required=True)
-    s.add_argument("--dry-run", action="store_true")
+    s.add_argument("--postar", action="store_true", help="comenta direto via gh (padrao: so imprime o texto para repasse)")
     s.add_argument("--forcar", action="store_true")
     s.add_argument("--now")
     s.set_defaults(f=cmd_pr)
+    s = sp.add_parser("pr-ok")
+    s.add_argument("--recibo", required=True)
+    s.add_argument("--url", required=True)
+    s.add_argument("--now")
+    s.set_defaults(f=cmd_pr_ok)
+    s = sp.add_parser("chave")
+    s.add_argument("pergunta")
+    s.add_argument("versao")
+    s.add_argument("input_sha256")
+    s.set_defaults(f=cmd_chave)
     a = ap.parse_args(argv)
     try:
         a.f(a)
