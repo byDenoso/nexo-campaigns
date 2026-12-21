@@ -40,6 +40,14 @@ def test_snapshot_adulterado_invalida():
     with gzip.open(f"{d}/bts_snapshots/bts_20261215.csv.gz", "wt") as g: g.write("ZTFID,type\nZTFb,TDE\n")
     r, err = P.avalia(d, [7], dt.date(2026, 12, 31)); assert r is None and any("snapshot" in x for x in err)
 
+def test_versao_e_veto_incompleto_separados():
+    root, d = monta()
+    os.makedirs(f"{root}/cacador_diario/rodada_20261201")
+    json.dump([{"etapa": "filtro_conhecido", "consultados": 120, "nao_checados": 70}], open(f"{root}/cacador_diario/rodada_20261201/ledger_20261201.json", "w"))
+    r, err = P.avalia(d, [30], dt.date(2026, 12, 31)); assert not err
+    assert r.iloc[0].versao == "0.4" and r.iloc[0].veto_max_sem_checagem == 0.583
+    g = P.resumo_por_versao(r); assert len(g) == 1 and not g.iloc[0].veto_ok and g.iloc[0].precisao_at_k == 1.0
+
 if __name__ == "__main__":
     for n, f in list(globals().items()):
         if n.startswith("test_"): f(); print("ok", n)

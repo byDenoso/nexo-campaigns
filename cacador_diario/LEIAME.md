@@ -1,6 +1,6 @@
-# Caçador diário de objetos exóticos, v0.3 (18/12/2026)
+# Caçador diário de objetos exóticos, v0.5 (21/12/2026)
 Pedido do Dener 18/12 13h20Z. Fluxo: fontes novas -> filtro "já conhecido" -> escore -> dois funis (estranho / bonito). Rótulo "suspeitamos".
-Uso: `pip install numpy pandas matplotlib requests pillow; python3 cacador.py --out DIR --hours 36 --top 5` (~4 min).
+Uso: `pip install numpy pandas matplotlib requests pillow; python3 cacador.py --out DIR --hours 36 --top 5` (~25 min; exige scikit-learn para o modelo ZTF).
 Fonte v0.1: alertas Rubin via Fink (api.lsst.fink-portal.org: tags extragalactic_new_candidate, hostless_candidate, faint_trails; cutouts por GET).
 Filtro: SIMBAD (espelho Harvard, 3"), Gaia DR3 (ESA TAP, 1,5"; paralaxe/erro>5 = estrela), TNS/SSO via colunas do Fink, registro_conhecidos (gancho, vazio na v0.1). Falha de consulta = "nao_checado" (penaliza, nunca vira "novo").
 Qualidade: sem dipolo/saturação/rastro/borda, S/N>=8, reliability>=0,9. Movimento: rms de posição entre alertas >0,5" = possível asteroide (-3).
@@ -31,3 +31,17 @@ Se Rubin ou ZTF volta 0 linhas, a rodada vira RODADA PARCIAL e NÃO congela o po
 
 ## 21/12
 Rodada completa sem queda de fonte; ledger 20261221 (pool 159). SIMBAD Harvard em disjuntor, NED cobriu. Janelas prospectivas ainda imaturas.
+
+## v0.5 (21/12, à noite): correção do filtro de conhecidos
+- **Defeito (SKY-01 da revisão das pipelines).** Até a v0.4 qualquer objeto com uma galáxia do NED a menos de 3" saía como "já conhecido", o contrário da regra escrita acima (galáxia é hospedeira e não exclui). Nas quatro rodadas gravadas, 132 a 168 objetos por dia foram descartados por isso: deveriam disputar o topo 284, 311, 328 e 307, e disputaram 143, 179, 160 e 159. O topo 5 muda nos quatro dias.
+- **Regra nova (`eh_conhecido`).** O motivo é lido item a item. Excluem: sistema solar, registro_conhecidos, TNS, BTS com tipo espectroscópico, estrela do Gaia (paralaxe/erro > 5), tipos conhecidos do SIMBAD e do NED. Não excluem: hospedeira e contexto do NED.
+- **Gaia em blocos e em série.** Até 15 posições por consulta, uma consulta por vez. A ESA recusa parte das consultas simultâneas: das 36 posições sem resposta no ensaio, 24 falharam de novo com três consultas ao mesmo tempo e as 36 responderam em série. Bloco que falha é repetido em blocos de 5 e depois um a um.
+- **Disjuntor do SIMBAD vale para a rodada.** Depois de cair, cada fonte nova faz uma sondagem só (o NED cobre). Antes cada fonte gastava 3,5 min esperando.
+- **Beleza.** Campo com imagem em uma banda só (tudo vermelho) recebe nota 0.
+- **Veto fora do ar.** Se Gaia ou SIMBAD/NED falhar em mais de 10% dos objetos de uma fonte, a rodada sai como PARCIAL e o lote prospectivo não é congelado. Refazer mais tarde.
+- **Livro prospectivo.** Cada linha nova traz `versao` e `regra_conhecidos`. Os lotes de 19 a 21/12 são da v0.4 e não foram alterados: calcular a precisão@k separada por versão. Uma segunda rodada no mesmo dia não regrava o lote congelado.
+- Os pesos do escore e o modelo ZTF não mudaram. `python3 test_conhecidos.py` cobre a regra nova, as falhas de serviço e a nota de beleza. A versão anterior está em `cacador_v04_20261221.py`.
+- **Lote de 20/12.** Foi congelado com 35% a 58% dos objetos sem resposta do serviço de veto, conforme a fonte. Pela regra nova teria saído como PARCIAL: declarar ao calcular a precisão@k desse dia.
+- **SKY-14 (aviso, 21/12 à noite).** O ALeRCE devolve no máximo 200 objetos por classificador e o Fink 1000 por etiqueta. Consulta no teto agora grava `TRUNCADO` no log e no ledger, a faixa "COBERTURA TRUNCADA" no relatório e o campo `truncado` no livro prospectivo. Não bloqueia o congelamento. Em aberto: paginar até esgotar (mudaria o pool, pede versão nova).
+- **Precisão@k por versão.** `prospectivo.py` traz `versao` e `veto_max_sem_checagem` em cada linha, soma por versão e janela (lotes com veto incompleto à parte) e avisa: o lote de 20/12 foi congelado com 35% a 58% sem checagem. Testes: `test_prospectivo.py`, `test_teto.py`. Código anterior: `cacador_v05_20261221.py`, `prospectivo_v1_20261218.py`.
+- **Ensaio completo (21/12, 22h22Z a 22h42Z).** 360 objetos, 4 sem resposta do veto (1%), 314 disputam o topo (159 na rodada da manhã com a v0.4), 20 min com o Gaia muito carregado. Lote congelado só na pasta de ensaio; o livro real não foi tocado. A repetição em resposta 503 entrou logo depois, com teste próprio e 180 de 180 posições respondidas.

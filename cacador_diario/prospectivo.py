@@ -7,6 +7,7 @@ Uso: python3 prospectivo.py [--dias 7,14,30] [--root /mnt/project-files] [--hoje
 import argparse, datetime as dt, gzip, hashlib, io, json, os, sys
 import numpy as np, pandas as pd
 EXO = "SLSN|TDE|IIn|Ibn|Icn|CSM|FBOT"
+MAX_NAO_CHECADO = 0.10
 
 def sha(f): return hashlib.sha256(open(f, "rb").read()).hexdigest()
 
@@ -34,6 +35,23 @@ def tipos(d, data):
     with gzip.open(f"{d}/bts_snapshots/bts_{data}.csv.gz", "rt") as g: b = pd.read_csv(g)
     return b.set_index("ZTFID")["type"]
 
+def veto_incompleto(d, data):
+    """Maior fração de objetos sem resposta do veto (Gaia, SIMBAD/NED) numa fonte, lida do ledger da rodada. None se não houver ledger."""
+    f = f"{os.path.dirname(d)}/rodada_{data}/ledger_{data}.json"
+    if not os.path.exists(f): return None
+    fr = [x["nao_checados"] / x["consultados"] for x in json.load(open(f)) if x.get("etapa") == "filtro_conhecido" and x["consultados"]]
+    return round(max(fr), 3) if fr else None
+
+def resumo_por_versao(r):
+    """Precisão@k somada por versão do Caçador e janela; lotes com veto incompleto ficam em grupo próprio."""
+    if r is None or not len(r) or "topk_rotulados" not in r: return pd.DataFrame()
+    a = r[r.estado == "avaliado"].copy()
+    if not len(a): return pd.DataFrame()
+    a["veto_ok"] = ~(a.veto_max_sem_checagem > MAX_NAO_CHECADO)
+    g = a.groupby(["versao", "veto_ok", "janela_d"], as_index=False)[["topk_ztf", "topk_rotulados", "topk_exoticos"]].sum()
+    g["precisao_at_k"] = (g.topk_exoticos / g.topk_rotulados.where(g.topk_rotulados > 0)).round(3)
+    return g
+
 def avalia(d, dias, hoje):
     err = valida(d)
     if err: return None, err
@@ -43,7 +61,7 @@ def avalia(d, dias, hoje):
         base_snap = next((s for s in snaps if s == e["data"]), None)
         pre = set(tipos(d, base_snap).dropna().index) if base_snap else set()   # rotulados já no congelamento
         for w in dias:
-            lim = D + dt.timedelta(days=w); row = dict(data=e["data"], janela_d=w, data_limite=lim.isoformat())
+            lim = D + dt.timedelta(days=w); row = dict(data=e["data"], versao=e.get("versao", "0.4"), veto_max_sem_checagem=veto_incompleto(d, e["data"]), janela_d=w, data_limite=lim.isoformat())
             if hoje < lim: linhas.append({**row, "estado": "imaturo"}); continue
             cand = [s for s in snaps if e["data"] <= s <= lim.strftime("%Y%m%d")]
             if not base_snap or not cand: linhas.append({**row, "estado": "nao_avaliavel_sem_snapshot"}); continue
@@ -63,6 +81,10 @@ def main():
     r, err = avalia(d, [int(x) for x in a.dias.split(",")], hoje)
     if err: print("AVALIAÇÃO INVALIDADA:", "; ".join(err)); return 2
     print(r.to_string(index=False)); r.to_csv(f"{d}/avaliacao_{hoje:%Y%m%d}.csv", index=False)
+    g = resumo_por_versao(r)
+    print("\nPor versão:\n" + g.to_string(index=False) if len(g) else "\nPor versão: nenhuma janela avaliada ainda.")
+    ruins = r[r.veto_max_sem_checagem > MAX_NAO_CHECADO][["data", "veto_max_sem_checagem"]].drop_duplicates()
+    for x in ruins.itertuples(): print(f"ATENÇÃO: lote {x.data} congelado com até {x.veto_max_sem_checagem:.0%} dos objetos sem checagem de veto numa fonte.")
     print("\nPrecisão só no horizonte (snapshot <= data-limite). Cobertura baixa: BTS rotula só objetos brilhantes; abstenção = sem rótulo, não negativo.")
     return 0
 if __name__ == "__main__": sys.exit(main())

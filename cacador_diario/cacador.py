@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Caçador diário de objetos exóticos (NEXO) v0.1.
+"""Caçador diário de objetos exóticos (NEXO) v0.5.
 
 Fluxo: FONTES novas -> FILTRO "já conhecido" -> ESCORE -> dois funis (bonito / estranho).
 Sem astropy; só numpy/pandas/requests/matplotlib/PIL. Tudo rotulado "suspeitamos"
@@ -16,6 +16,10 @@ GAIA_TAP = "https://gea.esac.esa.int/tap-server/tap/sync"
 LS_CUT = "https://www.legacysurvey.org/viewer/jpeg-cutout"
 TAGS = ["extragalactic_new_candidate", "hostless_candidate", "faint_trails"]
 # tipos SIMBAD que tornam o objeto "conhecido" para o funil de transientes
+VERSAO = "0.5"
+REGRA_CONHECIDOS = "item-a-item-20261221"   # até a v0.4 a cadeia "NED:" em qualquer lugar do motivo descartava também a galáxia hospedeira
+MAX_NAO_CHECADO = 0.10                       # fração por fonte acima da qual o lote prospectivo não é congelado
+# tipos SIMBAD (lista histórica, não usada no filtro)
 SIMBAD_STAR_LIKE = {"*", "**", "V*", "Mi*", "Pe*", "WD*", "LM*", "BD*", "Em*", "C*", "RR*", "Ce*", "Fl*", "Er*", "Or*", "RG*", "AB*", "SB*", "EB*", "Psr", "HB*", "dS*", "bC*", "BY*", "RS*", "Ro*", "TT*", "pr*", "s*b", "S*", "NL*", "No*", "CV*", "DQ*", "AM*", "XB*", "LXB", "HXB"}
 
 
@@ -28,18 +32,31 @@ def log(ev, **k):
 
 
 # ---------------------------------------------------------------- FONTES
+TETO_FINK = 1000; TETO_ALERCE = 200           # limite por consulta; bater nele = resposta truncada (SKY-14)
+
+
+def marca_teto(ledger, consulta, n, teto):
+    """Registra TRUNCADO quando a consulta volta no teto: os objetos além dele não foram vistos."""
+    if n >= teto:
+        ledger.append({"truncado": consulta, "n": n, "teto": teto}); log("TRUNCADO", consulta=consulta, n=n, teto=teto)
+
+
+def consultas_truncadas(ledger):
+    return [x["truncado"] for x in ledger if x.get("truncado")]
+
+
 def fonte_rubin(hours, ledger):
     """Alertas Rubin via Fink (LSST). Retorna 1 linha por diaObjectId."""
     stop = utcnow(); start = stop - dt.timedelta(hours=hours)
     rows = []
     for tag in TAGS:
         try:
-            r = requests.post(FINK + "tags", json={"tag": tag, "n": 1000, "startdate": start.strftime("%Y-%m-%d %H:%M:%S"),
+            r = requests.post(FINK + "tags", json={"tag": tag, "n": TETO_FINK, "startdate": start.strftime("%Y-%m-%d %H:%M:%S"),
                               "stopdate": stop.strftime("%Y-%m-%d %H:%M:%S"), "output-format": "json"}, timeout=180)
             d = pd.DataFrame(r.json()) if r.status_code == 200 and r.text.strip() not in ("", "[]") else pd.DataFrame()
         except Exception as e:
             log("fink_erro", tag=tag, err=str(e)); d = pd.DataFrame()
-        d["tag"] = tag; rows.append(d); ledger.append({"fonte": "fink_" + tag, "n": len(d)})
+        d["tag"] = tag; rows.append(d); ledger.append({"fonte": "fink_" + tag, "n": len(d)}); marca_teto(ledger, "fink_" + tag, len(d), TETO_FINK)
     d = pd.concat([x for x in rows if len(x)], ignore_index=True) if any(len(x) for x in rows) else pd.DataFrame()
     if d.empty:
         return d
@@ -117,7 +134,7 @@ def aplica_v04(o):
     return o
 
 
-def fonte_ztf(ledger, nova_dias=30, ndet_min=6, page=200):
+def fonte_ztf(ledger, nova_dias=30, ndet_min=6, page=TETO_ALERCE):
     """ZTF via ALeRCE: objetos NOVOS (1ª detecção <= nova_dias) com histórico (ndet>=ndet_min). Aqui 'novo' tem curva de luz."""
     m = mjd_now()
     out = []
@@ -125,7 +142,7 @@ def fonte_ztf(ledger, nova_dias=30, ndet_min=6, page=200):
         try:
             r = requests.get(ALERCE, params={"firstmjd": [m - nova_dias, m], "lastmjd": [m - 3, m], "ndet": [ndet_min, 100000], "classifier": clf,
                              "page_size": page, "order_by": "ndet", "order_mode": "DESC", "count": "false"}, timeout=180)
-            d = pd.DataFrame(r.json()["items"]); d["clf"] = clf; out.append(d)
+            d = pd.DataFrame(r.json()["items"]); d["clf"] = clf; out.append(d); marca_teto(ledger, "alerce_" + clf, len(d), page)
         except Exception as e:
             log("alerce_erro", clf=clf, err=str(e))
     if not out: return pd.DataFrame()
@@ -197,17 +214,21 @@ def simbad_cone(ra, dec, rad_as=3.0):
 
 
 
+SIMBAD_FORA = {"caiu": False}   # disjuntor vale para a rodada: depois de cair, cada fonte nova faz uma só sondagem
+
+
 def simbad_lote(pos, rad_as=3.0, lote=15):
     """Consulta SIMBAD em lotes (1 query por `lote` cones, OR de CONTAINS), backoff em 503. Retorna lista alinhada a `pos`; None = não checado."""
     out = [None] * len(pos); falhas = 0
     for k in range(0, len(pos), lote):
-        if falhas >= 2:  # disjuntor: SIMBAD fora do ar, não gastar a rodada; objetos ficam 'nao_checado' e NED assume
-            log("simbad_disjuntor"); break
+        sonda = SIMBAD_FORA["caiu"]
+        if falhas >= (1 if sonda else 2):  # disjuntor: SIMBAD fora do ar, não gastar a rodada; objetos ficam 'nao_checado' e NED assume
+            log("simbad_disjuntor", sondagem=sonda); break
         sub = pos[k:k + lote]
         cones = " OR ".join(f"CONTAINS(POINT('ICRS',ra,dec),CIRCLE('ICRS',{ra:.6f},{dec:.6f},{rad_as/3600:.6f}))=1" for ra, dec in sub)
         q = f"SELECT main_id, otype, nbref, ra, dec FROM basic WHERE {cones}"
         res = None
-        for t in range(2):
+        for t in range(1 if sonda else 2):
             try:
                 r = requests.post(SIMBAD, data={"request": "doQuery", "lang": "adql", "format": "json", "query": q}, timeout=40)
                 if r.status_code == 200:
@@ -215,7 +236,10 @@ def simbad_lote(pos, rad_as=3.0, lote=15):
             except Exception:
                 pass
             time.sleep(8 * (t + 1))
-        if res is None: falhas += 1; continue
+        if res is None:
+            falhas += 1; SIMBAD_FORA["caiu"] |= falhas >= 2
+            continue
+        SIMBAD_FORA["caiu"] = False
         for i, (ra, dec) in enumerate(sub):
             hit = []
             for x in res:
@@ -256,27 +280,51 @@ def ned_lote(pos, rad_as=3.0, lote=15):
     return out
 
 
-def gaia_cone(ra, dec, rad_as=1.5):
-    q = ("SELECT TOP 3 source_id, parallax, parallax_over_error, pmra, pmdec, phot_g_mean_mag FROM gaiadr3.gaia_source "
-         f"WHERE 1=CONTAINS(POINT('ICRS',ra,dec),CIRCLE('ICRS',{ra:.6f},{dec:.6f},{rad_as/3600:.6f}))")
+def gaia_bloco(pos, rad_as=1.5):
+    """Gaia DR3 num raio de 1,5" para até ~15 posições de uma vez (OR de CONTAINS). Lista alinhada a `pos`; None = bloco falhou."""
+    cones = " OR ".join(f"1=CONTAINS(POINT('ICRS',ra,dec),CIRCLE('ICRS',{ra:.6f},{dec:.6f},{rad_as/3600:.6f}))" for ra, dec in pos)
+    q = f"SELECT source_id, ra, dec, parallax, parallax_over_error, pmra, pmdec, phot_g_mean_mag FROM gaiadr3.gaia_source WHERE {cones}"
     try:
-        r = requests.post(GAIA_TAP, data={"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "json", "QUERY": q}, timeout=60)
-        if r.status_code == 200:
-            j = r.json(); return [dict(zip([c["name"] for c in j["metadata"]], row)) for row in j["data"]]
+        for pausa in (5, 10, 20, None):   # 503 imediato = servidor cheio, não falha da posição: esperar e repetir o mesmo bloco
+            r = requests.post(GAIA_TAP, data={"REQUEST": "doQuery", "LANG": "ADQL", "FORMAT": "json", "QUERY": q}, timeout=90)
+            if r.status_code != 503 or pausa is None: break
+            time.sleep(pausa)
+        if r.status_code != 200: return None
+        j = r.json(); res = [dict(zip([c["name"] for c in j["metadata"]], row)) for row in j["data"]]
     except Exception:
-        pass
-    return None
+        return None
+    return [[x for x in res if 3600 * math.hypot(((x["ra"] - ra + 180) % 360 - 180) * math.cos(math.radians(dec)), x["dec"] - dec) <= rad_as] for ra, dec in pos]
 
 
-def marcar_conhecidos(o, registro_ids=()):
+def gaia_lote(rows, lote=15, espera=15):
+    """Gaia em blocos de `lote` posições; blocos que falham são repetidos em blocos menores, com espera, antes de virar 'nao_checado'."""
+    pos = [(r["ra"], r["dec"]) for r in rows]; out = [None] * len(pos)
+    for tam, pausa in ((lote, 0), (5, espera), (1, 2 * espera)):   # em série: a ESA recusa parte das consultas simultâneas
+        falta = [i for i, g in enumerate(out) if g is None]
+        if not falta: break
+        if tam < lote: log("gaia_repete", n=len(falta), bloco=tam); time.sleep(pausa)
+        for bl in (falta[k:k + tam] for k in range(0, len(falta), tam)):
+            res = gaia_bloco([pos[i] for i in bl])
+            if res is not None:
+                for i, g in zip(bl, res): out[i] = g
+    return out
+
+
+def eh_conhecido(motivo):
+    """Regra documentada no LEIAME, aplicada item a item: hospedeira (galáxia) e ned_ctx são contexto e NÃO excluem."""
+    for p in str(motivo).split(";"):
+        p = p.strip()
+        if p in ("sistema_solar", "registro_conhecidos") or p.startswith(("TNS:", "BTS:", "Gaia_estrela:", "SIMBAD:", "NED:")): return True
+    return False
+
+
+def marcar_conhecidos(o, registro_ids=(), bts=None):
     """Acrescenta colunas: conhecido (bool), motivo, simbad, gaia. Falha de consulta => 'nao_checado' (nunca vira 'novo')."""
-    from concurrent.futures import ThreadPoolExecutor
     rows = [r for _, r in o.iterrows()]
     pos = [(r["ra"], r["dec"]) for r in rows]
     sims = simbad_lote(pos); neds = ned_lote(pos)
     sims = [(a if a is not None else b) if b is None else ((a or []) + b if a is not None else b) for a, b in zip(sims, neds)]
-    with ThreadPoolExecutor(8) as ex:
-        gs = list(ex.map(lambda r: gaia_cone(r["ra"], r["dec"]), rows))
+    gs = gaia_lote(rows)
     res = list(zip(sims, gs))
     mot, sim, gai = [], [], []
     for r, (s, g) in zip(rows, res):
@@ -285,6 +333,8 @@ def marcar_conhecidos(o, registro_ids=()):
             m.append("sistema_solar")
         if isinstance(r.get("tns"), str) and r["tns"] not in ("nan", "None", ""):
             m.append("TNS:" + r["tns"])
+        if bts and str(r.get("id")) in bts:
+            m.append("BTS:" + str(bts[str(r["id"])]).replace(";", ","))   # já classificado por espectro
         if s is None: m.append("nao_checado_simbad_ned")
         else:
             for x in s:
@@ -302,7 +352,7 @@ def marcar_conhecidos(o, registro_ids=()):
                     m.append("registro_conhecidos")
         mot.append(";".join(m)); sim.append(s); gai.append(g)
     o = o.copy(); o["motivo"] = mot; o["simbad"] = sim; o["gaia"] = gai
-    o["conhecido"] = o["motivo"].apply(lambda s: any(k in s for k in ("sistema_solar", "TNS:", "registro", "Gaia_estrela")) or ("SIMBAD:" in s) or ("NED:" in s))
+    o["conhecido"] = o["motivo"].apply(eh_conhecido)
     o["gaia_fonte"] = o["motivo"].str.contains("Gaia_fonte_sem_plx")
     o["nao_checado"] = o["motivo"].str.contains("nao_checado")
     return o
@@ -388,6 +438,8 @@ def beleza(img):
     """Heurística 0-1: colorido (saturação) + estrutura (gradiente) + cobertura do campo. Só ordena, quem decide é o humano."""
     if img is None: return 0.0
     a = np.asarray(img).astype(float) / 255
+    p = np.sort(np.percentile(a, 99, axis=(0, 1)))
+    if p[1] < 0.4 * p[2]: return 0.0   # campo com uma banda só: a imagem sai de uma cor e a saturação imitaria beleza
     mx, mn = a.max(2), a.min(2); sat = np.where(mx > 0.15, (mx - mn) / np.maximum(mx, 1e-6), 0)
     gy, gx = np.gradient(a.mean(2)); edge = np.hypot(gx, gy)
     cov = (a.mean(2) > 0.12).mean()
@@ -427,13 +479,13 @@ def figura(sel, path):
     fig.tight_layout(); fig.savefig(path, dpi=130, facecolor=fig.get_facecolor()); plt.close(fig)
 
 
-def processa(o, nome, max_consulta, reg, ledger):
+def processa(o, nome, max_consulta, reg, ledger, bts=None):
     """escore barato -> consulta SIMBAD/Gaia nos mais promissores -> reescore dos não conhecidos."""
     if o.empty: return o, o
     o = o.copy(); o["gaia_fonte"] = False; o["nao_checado"] = False
     if nome == "rubin": o = historia(o)
     o = escore_estranho(o).sort_values("escore", ascending=False).head(max_consulta)
-    o = marcar_conhecidos(o, reg)
+    o = marcar_conhecidos(o, reg, bts)
     ledger.append({"etapa": "filtro_conhecido", "fonte": nome, "consultados": len(o), "conhecidos": int(o["conhecido"].sum()), "nao_checados": int(o["nao_checado"].sum())})
     novos = escore_estranho(o[~o["conhecido"]].drop(columns=["escore", "porque"]))
     novos["pct"] = novos["escore"].rank(pct=True) if len(novos) else []
@@ -443,6 +495,8 @@ def processa(o, nome, max_consulta, reg, ledger):
 def congela_prospectivo(out, hoje, novos, est, bel, ledger):
     """Congela o top-k do dia ANTES de existir rótulo: pool completo de não conhecidos com escore, idade, fallback/abstenção; entrada com hash encadeado."""
     d = f"{ROOT}/cacador_diario/prospectivo"; os.makedirs(d, exist_ok=True)
+    if os.path.exists(f"{d}/LEDGER.jsonl") and any(json.loads(l)["data"] == hoje for l in open(f"{d}/LEDGER.jsonl") if l.strip()):
+        log("prospectivo_ja_congelado_hoje"); return   # segunda rodada do dia não regrava o pool nem quebra o hash da primeira
     m = mjd_now(); p = novos.copy()
     p["idade_d"] = np.where(p["fonte"] == "ztf", m - p.get("first", np.nan), np.where(p["fonte"] == "rubin", m - p.get("t0", np.nan), np.nan))
     tem = p["p_v04"].notna() if "p_v04" in p else pd.Series(False, index=p.index)
@@ -454,8 +508,8 @@ def congela_prospectivo(out, hoje, novos, est, bel, ledger):
     led = f"{d}/LEDGER.jsonl"; prev = ""
     if os.path.exists(led):
         ls = open(led).read().strip().splitlines(); prev = hashlib.sha256(ls[-1].encode()).hexdigest() if ls else ""
-    ent = {"data": hoje, "congelado_utc": utcnow().isoformat(timespec="seconds"), "k": len(est), "top_k": [{"id": r.id, "fonte": r.fonte, "escore": float(r.escore)} for r in est.itertuples()],
-           "pool_n": len(p), "pool_sha256": h(pool), "codigo_sha256": h(os.path.abspath(__file__)), "fallback_v03": int((p["metodo"] == "fallback_v03").sum()),
+    ent = {"data": hoje, "versao": VERSAO, "regra_conhecidos": REGRA_CONHECIDOS, "congelado_utc": utcnow().isoformat(timespec="seconds"), "k": len(est), "top_k": [{"id": r.id, "fonte": r.fonte, "escore": float(r.escore)} for r in est.itertuples()],
+           "truncado": consultas_truncadas(ledger), "pool_n": len(p), "pool_sha256": h(pool), "codigo_sha256": h(os.path.abspath(__file__)), "fallback_v03": int((p["metodo"] == "fallback_v03").sum()),
            "idade_mediana_ztf_d": float(np.nanmedian(p.loc[p["fonte"] == "ztf", "idade_d"])) if (p["fonte"] == "ztf").any() else None, "anterior_sha256": prev}
     open(led, "a").write(json.dumps(ent, ensure_ascii=False) + "\n"); log("prospectivo_congelado", pool=len(p), top_k=[x["id"] for x in ent["top_k"]])
 
@@ -473,6 +527,23 @@ def snapshot_bts(hoje):
     open(f"{d}/SNAPSHOTS.jsonl", "a").write(json.dumps(ent) + "\n"); log("bts_snapshot", **ent)
 
 
+def tipos_bts(hoje):
+    """ZTFID -> tipo espectroscópico no snapshot do dia (baixa se faltar). Falha => {} e o prospectivo segue excluindo pré-rotulados depois."""
+    import gzip
+    try:
+        snapshot_bts(hoje)
+        with gzip.open(f"{ROOT}/cacador_diario/prospectivo/bts_snapshots/bts_{hoje}.csv.gz", "rt") as g: b = pd.read_csv(g)
+        b = b[b["type"].notna() & ~b["type"].astype(str).isin(["", "-", "nan"])]
+        return dict(zip(b["ZTFID"].astype(str), b["type"].astype(str)))
+    except Exception as e:
+        log("bts_tipos_erro", err=str(e)); return {}
+
+
+def fontes_mal_checadas(ledger, limite=MAX_NAO_CHECADO):
+    """Fontes em que o serviço de veto (Gaia, SIMBAD/NED) falhou para mais de `limite` dos objetos."""
+    return [x["fonte"] for x in ledger if x.get("etapa") == "filtro_conhecido" and x["consultados"] and x["nao_checados"] / x["consultados"] > limite]
+
+
 def main():
     ap = argparse.ArgumentParser(); ap.add_argument("--out", required=True); ap.add_argument("--hours", type=float, default=36)
     ap.add_argument("--top", type=int, default=5); ap.add_argument("--max_simbad", type=int, default=120)
@@ -480,7 +551,7 @@ def main():
     a = ap.parse_args(); os.makedirs(a.out, exist_ok=True)
     ledger = []; hoje = utcnow().strftime("%Y%m%d"); reg = carregar_registro(); ledger.append({"registro_ids": len(reg)})
     fontes = {"rubin": lambda: fonte_rubin(a.hours, ledger), "ztf": lambda: fonte_ztf(ledger), "arquivo": lambda: fonte_arquivo(ledger)}
-    cons, nov = [], {}; parcial = []
+    cons, nov = [], {}; parcial = []; bts = tipos_bts(hoje); ledger.append({"versao": VERSAO, "regra_conhecidos": REGRA_CONHECIDOS, "bts_classificados": len(bts)})
     for nm in a.fontes.split(","):
         try: o = fontes[nm]()
         except Exception as e:
@@ -489,11 +560,13 @@ def main():
         if nm in ("rubin", "ztf") and len(o) == 0: parcial.append(nm); log("FONTE_VAZIA_RODADA_PARCIAL", fonte=nm)
         grupos = [(g, x) for g, x in o.groupby("fonte")] if len(o) else []
         for g, x in grupos:
-            c, n = processa(x, "rubin" if g == "rubin" else g, a.max_simbad if not g.startswith("arquivo") else 60, reg, ledger)
+            c, n = processa(x, "rubin" if g == "rubin" else g, a.max_simbad if not g.startswith("arquivo") else 60, reg, ledger, bts)
             if len(c): cons.append(c)
             if len(n): nov[g] = n
     if not nov:
         log("sem_dados"); return 2
+    mal = fontes_mal_checadas(ledger)
+    if mal: log("VETO_FORA_DO_AR_RODADA_PARCIAL", fontes=mal)
     allc = pd.concat(cons, ignore_index=True); allc.drop(columns=["simbad", "gaia"], errors="ignore").to_csv(f"{a.out}/todos_consultados_{hoje}.csv", index=False)
     todos_novos = pd.concat(nov.values(), ignore_index=True)
     cols = ["id", "fonte", "sid", "ra", "dec", "mag_max", "snr_max", "n_alert", "nights", "pos_rms_as", "tags", "escore", "pct", "porque", "motivo"]
@@ -511,7 +584,9 @@ def main():
     sel = pd.concat([est.head(3), bel[~bel["id"].isin(est.head(3)["id"])].head(2)]).head(a.top)
     figura(sel, f"{a.out}/manha_{hoje}.png")
     resumo = "; ".join(f"{x['fonte']}: {x['consultados']} consultados, {x['conhecidos']} conhecidos" for x in ledger if x.get("etapa") == "filtro_conhecido")
-    L = [f"# Caçador diário NEXO, {hoje} (v0.4)", ""] + ([f"> **RODADA PARCIAL: fontes fora do ar ({', '.join(parcial)}).** Lote prospectivo não congelado.", ""] if parcial else []) + [ "> **RANKING NÃO CALIBRADO.** O escore é um índice de ordenação, não probabilidade de exotismo. A AUC do BTS (0,78) é retrospectiva, em objetos com curva de 30 d; não se aplica ao top-k diário (objetos jovens, pré-filtro e fallback). Validação em curso: teste prospectivo (prospectivo/).", "", "Rótulo: **suspeitamos**. Anterioridade só parcial: SIMBAD/NED (3\"), Gaia DR3 (1,5\"), TNS/SSO via Fink, registro_conhecidos.", "", f"Fontes e filtro: {resumo}.", ""]
+    L = [f"# Caçador diário NEXO, {hoje} (v{VERSAO})", ""] + ([f"> **RODADA PARCIAL: o serviço de veto falhou para mais de {MAX_NAO_CHECADO:.0%} dos objetos em {', '.join(mal)}.** Lote prospectivo não congelado; refazer.", ""] if mal else []) + ([f"> **RODADA PARCIAL: fontes fora do ar ({', '.join(parcial)}).** Lote prospectivo não congelado.", ""] if parcial else []) + [ "> **RANKING NÃO CALIBRADO.** O escore é um índice de ordenação, não probabilidade de exotismo. A AUC do BTS (0,78) é retrospectiva, em objetos com curva de 30 d; não se aplica ao top-k diário (objetos jovens, pré-filtro e fallback). Validação em curso: teste prospectivo (prospectivo/).", "", "Rótulo: **suspeitamos**. Anterioridade só parcial: SIMBAD/NED (3\"), Gaia DR3 (1,5\"), TNS/SSO via Fink, tipos espectroscópicos do ZTF BTS, registro_conhecidos. Galáxia a menos de 3\" é contexto (hospedeira), não exclui.", "", f"Fontes e filtro: {resumo}.", ""]
+    trunc = consultas_truncadas(ledger)
+    if trunc: L += [f"> **COBERTURA TRUNCADA: {', '.join(trunc)} bateu no teto da consulta (Fink {TETO_FINK}, ALeRCE {TETO_ALERCE}).** Há objetos que não foram vistos; no ALeRCE ficam de fora os de menos detecções.", ""]
     for i, r in enumerate(sel.itertuples(), 1):
         funil = "bonito" if r.id in set(bel["id"]) and r.id not in set(est["id"]) else "estranho"
         L += [f"## {i}. {r.id} ({funil}; fonte {r.fonte})", f"- RA/Dec {r.ra:.5f} {r.dec:+.5f}; tags: {r.tags}", f"- m_AB(max)={r.mag_max:.2f}; S/N={r.snr_max:.0f}; alertas/detecções {int(r.n_alert)}; noites/dias {r.nights:.0f}; rms posição {r.pos_rms_as:.2f}\"" if pd.notna(r.mag_max) else f"- alertas/detecções {int(r.n_alert)}; noites/dias {r.nights:.0f}",
@@ -527,8 +602,8 @@ def main():
     open(f"{a.out}/SHA256SUMS_{hoje}.txt", "w").write("\n".join(f"{v}  {k}" for k, v in h.items()))
     try: snapshot_bts(hoje)
     except Exception as e: log("bts_snapshot_erro", err=str(e))
-    if parcial:   # não congela lote prospectivo com fonte fora do ar (o pool seria incomparável entre dias)
-        open(f"{a.out}/RODADA_PARCIAL.txt", "w").write("Fontes vazias/fora do ar: " + ",".join(parcial) + ". Lote prospectivo NÃO congelado.\n"); log("prospectivo_nao_congelado", fontes=parcial)
+    if parcial or mal:   # não congela lote prospectivo com fonte fora do ar (o pool seria incomparável entre dias)
+        open(f"{a.out}/RODADA_PARCIAL.txt", "w").write("Fontes vazias/fora do ar: " + (",".join(parcial) or "nenhuma") + ". Veto não checado acima do limite: " + (",".join(mal) or "nenhum") + ". Lote prospectivo NÃO congelado.\n"); log("prospectivo_nao_congelado", fontes=parcial, veto=mal)
     else:
         try: congela_prospectivo(a.out, hoje, todos_novos, est, bel, ledger)
         except Exception as e: log("prospectivo_erro", err=str(e))
