@@ -64,7 +64,7 @@ Rodada completa, lote 20261223 congelado às 10:59Z (319 disputam o topo, 0 sem 
 - **Entregues como novos por engano:** ZTF26aciwuqg = AT2026akvs; ZTF26acicvir = AT2026akly; ZTF26acivmqv = SN 2026akwl (Ia); ZTF26acldufr = AT2026anad; ZTF26acjntmt = AT2026amkd; ZTF26aclwuch = AT2026angy; ZTF26acjtjpd = AT2026amgz.
 - **Regra nova.** Com tipo no TNS: conhecido, sai do ranking e vai para a seção "Já classificados" do relatório. Reportado sem tipo (`tns_sem_tipo:`): segue no ranking, porque é o caso que o modelo foi treinado para ordenar, mas o relatório diz "JÁ REPORTADO". Lista fora do ar: `nao_checado_tns`, e a rodada vira PARCIAL.
 - **Resíduo de subtração.** ZTF com drb mediano < 0,5 sai na fonte (24/12: 94 de 136, estrelas saturadas).
-- **Texto.** O campo `nights` aparece como intervalo em dias. Testes: `test_tns.py`. Código anterior: `cacador_v05_20261221.py`.
+- **Texto.** O campo `nights` aparece como intervalo em dias. Testes: `test_tns.py`. Código anterior: `cacador_v05_20261224.py`.
 - **Limite.** A lista é um espelho: um reporte de poucas horas pode faltar.
 
 ## 24/12
