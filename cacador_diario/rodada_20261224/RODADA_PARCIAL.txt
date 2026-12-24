@@ -1,1 +1,1 @@
-Fontes vazias/fora do ar: rubin. Veto não checado acima do limite: arquivo_escorefraco. Lote prospectivo NÃO congelado.
+Fontes vazias/fora do ar: rubin. Veto não checado acima do limite: ztf,arquivo_escorefraco. Lote prospectivo NÃO congelado.

@@ -76,3 +76,9 @@ Três execuções (10:44Z e 11:58Z com a v0.5, em `tentativa1_1044Z/` e `tentati
 ### Adendo da Lumia (24/12, FILA 4983 e 4984)
 - Os sete objetos da errata têm recibo oficial do TNS anterior a 19/12 (22/11 a 14/12). A data em que ficaram públicos não está demonstrada, por isso a contagem de 24/12 é retrospectiva.
 - O espelho é parcial: não achar um objeto nele não prova ausência no TNS (vale para ZTF26acoocpx). O relatório passa a dizer "ausente da lista pública consultada". Na próxima versão, usar a base oficial e os deltas da frente NEXO Radio (local ainda não encontrado aqui), com data de corte gravada no selo.
+
+### 24/12, 4a tentativa (14:21Z, pedido do Dener)
+PARCIAL de novo: Rubin/Fink sem alertas depois de 22/12; SIMBAD fora do ar e NED/Gaia incompletos (ZTF 15/71 e escorefraco 15/60 sem checagem; antes 30/60 no escorefraco). Lote NAO congelado. ZTF 71 objetos (antes 42), dados ate MJD 61398,5.
+- Destaque: ZTF26acmirpu = AT2026anns (ja reportado, sem tipo). g 20,58 -> 18,79 em 10 d (MJD 61388,2 a 61398,2), 10 deteccoes, drb mediano 0,9997, a 1,8" do centro da galaxia hospedeira azul. O classificador de recorte do ALeRCE da "bogus" p=0,52; dez deteccoes em tres bandas pesam contra.
+- Ausentes da lista publica e conferidos: ZTF25acrmtgc = quasar SDSS z=0,612; ZTF26acixpsd (z=0,375) e ZTF25acjbkvn (z=0,335) no nucleo de galaxias, variacao estocastica (provavel nucleo ativo). Nenhum novo.
+- ZTF26acoocpx: sem deteccao nova desde MJD 61398,4; segue em espera.

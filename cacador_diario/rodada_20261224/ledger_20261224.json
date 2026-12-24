@@ -29,29 +29,29 @@
  },
  {
   "fonte": "alerce_ztf",
-  "linhas": 230
+  "linhas": 246
  },
  {
   "fonte": "alerce_ztf_filtro_estelar",
-  "antes": 200,
-  "depois": 136
+  "antes": 202,
+  "depois": 143
  },
  {
   "fonte": "ztf_v04",
-  "com_p": 40,
-  "total": 136
+  "com_p": 69,
+  "total": 143
  },
  {
   "fonte": "alerce_ztf_filtro_drb",
-  "antes": 136,
-  "depois": 42
+  "antes": 143,
+  "depois": 71
  },
  {
   "etapa": "filtro_conhecido",
   "fonte": "ztf",
-  "consultados": 42,
-  "conhecidos": 24,
-  "nao_checados": 0
+  "consultados": 71,
+  "conhecidos": 38,
+  "nao_checados": 15
  },
  {
   "fonte": "arquivo_anompix",
@@ -71,7 +71,7 @@
   "etapa": "filtro_conhecido",
   "fonte": "arquivo_escorefraco",
   "consultados": 60,
-  "conhecidos": 22,
-  "nao_checados": 30
+  "conhecidos": 24,
+  "nao_checados": 15
  }
 ]
