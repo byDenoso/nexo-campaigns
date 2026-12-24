@@ -588,7 +588,7 @@ def novidade(motivo):
     """Frase do relatório: nunca chamar de novo o que já está no TNS."""
     for p in str(motivo).split(";"):
         if p.startswith("tns_sem_tipo:"): return f"JÁ REPORTADO no TNS como {p[13:]}, sem tipo; não é achado nosso"
-    return "não checada no TNS" if "nao_checado_tns" in str(motivo) else "sem registro no TNS (3\"), nem tipo no BTS"
+    return "não checada no TNS" if "nao_checado_tns" in str(motivo) else "ausente da lista pública consultada (3\"; espelho parcial, não prova ausência no TNS), sem tipo no BTS"
 
 
 def fontes_mal_checadas(ledger, limite=MAX_NAO_CHECADO):

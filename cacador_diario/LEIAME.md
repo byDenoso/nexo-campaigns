@@ -72,3 +72,7 @@ Três execuções (10:44Z e 11:58Z com a v0.5, em `tentativa1_1044Z/` e `tentati
 - **Candidato fora do TNS: ZTF26acoocpx** (126,77369 +22,60030; ~1,5" de SDSS J082705.71+223559.3, galáxia sem z no NED). g 20,34 ± 0,18 (MJD 61394,5) → 19,20 ± 0,20 (61398,4). Só a última é alerta firme (drb 0,9998), em noite ruim (limite 19,0, mais raso que a medida); as cinco anteriores são medidas fracas (rb 0,24 a 0,53). Estrela variável, supernova jovem e flutuação seguem abertas. Precisa de outra noite.
 - ZTF26aclvpaj (drb 0,51, três diferenças negativas) e ZTF26acktcjx (drb 0,69, a ~6" da referência, saltos entre filtros) são artefatos prováveis.
 - Já conhecidos que o topo pegou: ZTF26acjulza = SN 2026alof (II, NGC 1888) e ZTF26acityte = SN 2026akux (Ic-BL, NGC 283), 1º e 4º dos 42 do ZTF pelo escore.
+
+### Adendo da Lumia (24/12, FILA 4983 e 4984)
+- Os sete objetos da errata têm recibo oficial do TNS anterior a 19/12 (22/11 a 14/12). A data em que ficaram públicos não está demonstrada, por isso a contagem de 24/12 é retrospectiva.
+- O espelho é parcial: não achar um objeto nele não prova ausência no TNS (vale para ZTF26acoocpx). O relatório passa a dizer "ausente da lista pública consultada". Na próxima versão, usar a base oficial e os deltas da frente NEXO Radio (local ainda não encontrado aqui), com data de corte gravada no selo.
