@@ -58,3 +58,17 @@ Rodada completa, lote 20261223 congelado às 10:59Z (319 disputam o topo, 0 sem 
 - ZTF26acldufr: photo-z 0,116 dá M_g ~ −19,1, compatível com SN Ia comum.
 - Descartados: LSST313972184732663871 e DESI39632936445677367 (motivos de 22/12); ZTF26acohmqu e ZTF26acohyvy são quasares prováveis (fonte pontual azul na posição, W1−W2 ≈ 1,2 e 1,0 em Vega, photo-z ~1,7, brilho oscilando sem tendência). O modelo v0.4 não teve AGN no treino e dá nota alta a eles: candidato a filtro na próxima versão (PSF + W1−W2 > 0,8).
 - Photo-z do Legacy Survey pelo TAP do Data Lab: usar caixa em ra/dec com BETWEEN; CONTAINS/CIRCLE dá erro. Magnitudes absolutas com H0=70, sem extinção nem correção K.
+
+## v0.6 (24/12): veto pelo TNS
+- **Defeito.** O caminho do ZTF nunca consultou o TNS (coluna `tns` sempre vazia; o TNS exige credencial e só entrava pelo Fink, no Rubin). Conferência de 24/12 com a lista pública `rochesterastronomy.org/snimages/sndate.html` (43.915 linhas, 3"): já constavam 48 de 51, 42 de 46, 42 de 44, 80 de 105 e 85 de 108 objetos ZTF dos lotes de 19 a 23/12 (76% a 95%), contagem em `prospectivo/anotacao_tns_20261224.csv`. É a situação de 24/12, não a da hora do congelamento. Lotes e livro não foram alterados.
+- **Entregues como novos por engano:** ZTF26aciwuqg = AT2026akvs; ZTF26acicvir = AT2026akly; ZTF26acivmqv = SN 2026akwl (Ia); ZTF26acldufr = AT2026anad; ZTF26acjntmt = AT2026amkd; ZTF26aclwuch = AT2026angy; ZTF26acjtjpd = AT2026amgz.
+- **Regra nova.** Com tipo no TNS: conhecido, sai do ranking e vai para a seção "Já classificados" do relatório. Reportado sem tipo (`tns_sem_tipo:`): segue no ranking, porque é o caso que o modelo foi treinado para ordenar, mas o relatório diz "JÁ REPORTADO". Lista fora do ar: `nao_checado_tns`, e a rodada vira PARCIAL.
+- **Resíduo de subtração.** ZTF com drb mediano < 0,5 sai na fonte (24/12: 94 de 136, estrelas saturadas).
+- **Texto.** O campo `nights` aparece como intervalo em dias. Testes: `test_tns.py`. Código anterior: `cacador_v05_20261221.py`.
+- **Limite.** A lista é um espelho: um reporte de poucas horas pode faltar.
+
+## 24/12
+Três execuções (10:44Z e 11:58Z com a v0.5, em `tentativa1_1044Z/` e `tentativa2_1158Z/`; 12:15Z com a v0.6), todas PARCIAIS: o Rubin não tem alerta no Fink desde 22/12 e a Gaia (ESA) recusou metade das consultas de uma fonte. **Sem lote congelado hoje.** Enquanto o Rubin estiver parado nenhuma rodada congela: decidir se fonte vazia por falta de observação deve bloquear.
+- **Candidato fora do TNS: ZTF26acoocpx** (126,77369 +22,60030; ~1,5" de SDSS J082705.71+223559.3, galáxia sem z no NED). g 20,34 ± 0,18 (MJD 61394,5) → 19,20 ± 0,20 (61398,4). Só a última é alerta firme (drb 0,9998), em noite ruim (limite 19,0, mais raso que a medida); as cinco anteriores são medidas fracas (rb 0,24 a 0,53). Estrela variável, supernova jovem e flutuação seguem abertas. Precisa de outra noite.
+- ZTF26aclvpaj (drb 0,51, três diferenças negativas) e ZTF26acktcjx (drb 0,69, a ~6" da referência, saltos entre filtros) são artefatos prováveis.
+- Já conhecidos que o topo pegou: ZTF26acjulza = SN 2026alof (II, NGC 1888) e ZTF26acityte = SN 2026akux (Ic-BL, NGC 283), 1º e 4º dos 42 do ZTF pelo escore.

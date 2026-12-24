@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Caçador diário de objetos exóticos (NEXO) v0.5.
+"""Caçador diário de objetos exóticos (NEXO) v0.6.
 
 Fluxo: FONTES novas -> FILTRO "já conhecido" -> ESCORE -> dois funis (bonito / estranho).
 Sem astropy; só numpy/pandas/requests/matplotlib/PIL. Tudo rotulado "suspeitamos"
@@ -7,17 +7,18 @@ até haver anterioridade. Metade B lacrada: nenhuma fonte de arquivo B é lida.
 
 Uso: python3 cacador.py --out DIR [--hours 36] [--top 5]
 """
-import argparse, datetime as dt, hashlib, io, json, math, os, sys, time
+import argparse, datetime as dt, hashlib, html, io, json, math, os, re, sys, time
 import numpy as np, pandas as pd, requests
 
 FINK = "https://api.lsst.fink-portal.org/api/v1/"
 SIMBAD = "https://simbad.harvard.edu/simbad/sim-tap/sync"
 GAIA_TAP = "https://gea.esac.esa.int/tap-server/tap/sync"
+TNS_ESPELHO = "https://www.rochesterastronomy.org/snimages/sndate.html"   # lista pública com nomes, tipos e posições do TNS (o TNS exige credencial)
 LS_CUT = "https://www.legacysurvey.org/viewer/jpeg-cutout"
 TAGS = ["extragalactic_new_candidate", "hostless_candidate", "faint_trails"]
 # tipos SIMBAD que tornam o objeto "conhecido" para o funil de transientes
-VERSAO = "0.5"
-REGRA_CONHECIDOS = "item-a-item-20261221"   # até a v0.4 a cadeia "NED:" em qualquer lugar do motivo descartava também a galáxia hospedeira
+VERSAO = "0.6"
+REGRA_CONHECIDOS = "item-a-item+tns-20261224"   # até a v0.4 a cadeia "NED:" em qualquer lugar do motivo descartava também a galáxia hospedeira
 MAX_NAO_CHECADO = 0.10                       # fração por fonte acima da qual o lote prospectivo não é congelado
 # tipos SIMBAD (lista histórica, não usada no filtro)
 SIMBAD_STAR_LIKE = {"*", "**", "V*", "Mi*", "Pe*", "WD*", "LM*", "BD*", "Em*", "C*", "RR*", "Ce*", "Fl*", "Er*", "Or*", "RG*", "AB*", "SB*", "EB*", "Psr", "HB*", "dS*", "bC*", "BY*", "RS*", "Ro*", "TT*", "pr*", "s*b", "S*", "NL*", "No*", "CV*", "DQ*", "AM*", "XB*", "LXB", "HXB"}
@@ -114,6 +115,7 @@ def modelo_v04():
 def aplica_v04(o):
     mv = modelo_v04()
     o = o.copy(); o["p_v04"] = np.nan
+    o["drb_med"] = np.nan
     if mv is None or o.empty: return o
     pk, ff, NOMES = mv
     from concurrent.futures import ThreadPoolExecutor
@@ -131,6 +133,7 @@ def aplica_v04(o):
         x = ((pd.Series(f)[NOMES] - pk["mu"]) / pk["sd"]).values.reshape(1, -1)
         ps.append(float(pk["m"].predict_proba(x)[0, 1]))
     o["p_v04"] = ps
+    o["drb_med"] = [pd.to_numeric(d["drb"], errors="coerce").median() if d is not None and "drb" in d else np.nan for d in dets]
     return o
 
 
@@ -159,6 +162,8 @@ def fonte_ztf(ledger, nova_dias=30, ndet_min=6, page=TETO_ALERCE):
     o = o[~o["lc_class"].isin(ZTF_ESTELAR) & ~o["stamp_class"].isin({"VS", "asteroid"})].copy()   # calibração 18/12: classes estelares/periódicas dominavam o topo (AUC 0,2)
     ledger.append({"fonte": "alerce_ztf_filtro_estelar", "antes": n0, "depois": len(o)})
     o = aplica_v04(o); ledger.append({"fonte": "ztf_v04", "com_p": int(o["p_v04"].notna().sum()), "total": len(o)})
+    n0 = len(o); o = o[~(o["drb_med"] < 0.5)].copy() if "drb_med" in o else o   # resíduo de subtração (estrela saturada): a rede do ZTF dá drb ~0; sem drb passa
+    ledger.append({"fonte": "alerce_ztf_filtro_drb", "antes": n0, "depois": len(o)})
     o["id"] = o["oid"]; o["fonte"] = "ztf"; o["tags"] = "stamp=" + o["stamp_class"].astype(str) + ";lc=" + o["lc_class"].astype(str)
     o["pos_rms_as"] = 0.0; o["nights"] = (o["last"] - o["first"]).clip(lower=1); o["n_alert"] = o["ndet"]
     o["snr_max"] = np.nan; o["mag_max"] = np.nan; o["dflux_rel"] = np.nan; o["dt_h"] = (o["last"] - o["first"]) * 24; o["sid"] = np.nan; o["ssid"] = np.nan; o["tns"] = None
@@ -311,14 +316,51 @@ def gaia_lote(rows, lote=15, espera=15):
 
 
 def eh_conhecido(motivo):
-    """Regra documentada no LEIAME, aplicada item a item: hospedeira (galáxia) e ned_ctx são contexto e NÃO excluem."""
+    """Regra documentada no LEIAME, aplicada item a item: hospedeira (galáxia), ned_ctx e tns_sem_tipo são contexto e NÃO excluem."""
     for p in str(motivo).split(";"):
         p = p.strip()
         if p in ("sistema_solar", "registro_conhecidos") or p.startswith(("TNS:", "BTS:", "Gaia_estrela:", "SIMBAD:", "NED:")): return True
     return False
 
 
-def marcar_conhecidos(o, registro_ids=(), bts=None):
+def _graus(txt):
+    a = [float(x) for x in txt.strip().lstrip("+-").split(":")]
+    return (-1 if txt.strip().startswith("-") else 1) * (a[0] + a[1] / 60 + a[2] / 3600)
+
+
+def le_espelho_tns(texto):
+    """Tabela HTML -> colunas ra, dec, nome, tipo. Colunas da página: RA, Dec, data, JD, descoberta, JD, hospedeira, tipo, mag, mag, nome, outros nomes."""
+    linhas = []
+    for tr in re.split(r"(?i)<tr", texto):
+        c = [" ".join(html.unescape(re.sub("<[^>]+>", " ", x)).split()) for x in re.split(r"(?i)<td[^>]*>", tr)[1:]]
+        if len(c) < 11 or not re.match(r"\d\d:\d\d:", c[0]): continue
+        try: linhas.append((15 * _graus(c[0]), _graus(c[1]), c[10], c[7]))
+        except (ValueError, IndexError): continue
+    return pd.DataFrame(linhas, columns=["ra", "dec", "nome", "tipo"])
+
+
+def catalogo_tns(minimo=10000):
+    """Lista do dia, ou None se a página falhar ou vier curta (nesse caso o objeto fica 'nao_checado', nunca 'novo')."""
+    for k in range(3):
+        try:
+            r = requests.get(TNS_ESPELHO, timeout=180); t = le_espelho_tns(r.text) if r.status_code == 200 else pd.DataFrame()
+            if len(t) >= minimo: log("tns_espelho", linhas=len(t)); return t
+            log("tns_espelho_curto", http=r.status_code, linhas=len(t))
+        except Exception as e: log("tns_espelho_erro", err=str(e))
+        time.sleep(10 * (k + 1))
+    return None
+
+
+def item_tns(ra, dec, tns, raio_as=3.0):
+    """'TNS:nome(tipo)' se já tem tipo (exclui); 'tns_sem_tipo:nome' se só foi reportado (contexto: não é novo, mas segue no ranking); None se ausente."""
+    p = tns[(tns["dec"] - dec).abs() < raio_as / 3600]
+    d = np.hypot(((p["ra"] - ra + 180) % 360 - 180) * math.cos(math.radians(dec)), p["dec"] - dec) * 3600
+    if not (d < raio_as).any(): return None
+    p = p[d < raio_as]; tipados = p[~p["tipo"].isin(["unk", "", "n/a"])]
+    return f"TNS:{tipados.iloc[0]['nome']}({tipados.iloc[0]['tipo']})" if len(tipados) else f"tns_sem_tipo:{p.iloc[0]['nome']}"
+
+
+def marcar_conhecidos(o, registro_ids=(), bts=None, tns=None):
     """Acrescenta colunas: conhecido (bool), motivo, simbad, gaia. Falha de consulta => 'nao_checado' (nunca vira 'novo')."""
     rows = [r for _, r in o.iterrows()]
     pos = [(r["ra"], r["dec"]) for r in rows]
@@ -333,6 +375,9 @@ def marcar_conhecidos(o, registro_ids=(), bts=None):
             m.append("sistema_solar")
         if isinstance(r.get("tns"), str) and r["tns"] not in ("nan", "None", ""):
             m.append("TNS:" + r["tns"])
+        if r.get("fonte") in ("ztf", "rubin"):
+            t = "nao_checado_tns" if tns is None else item_tns(r["ra"], r["dec"], tns)
+            if t: m.append(t)
         if bts and str(r.get("id")) in bts:
             m.append("BTS:" + str(bts[str(r["id"])]).replace(";", ","))   # já classificado por espectro
         if s is None: m.append("nao_checado_simbad_ned")
@@ -416,7 +461,7 @@ def escore_estranho(o):
         if r["snr_max"] > 30: s[i] += 1; why[i].append("snr>30(+1)")
         if r["pos_rms_as"] > 0.5: s[i] -= 3; why[i].append(f"possivel_movel(rms={r['pos_rms_as']:.1f}\",-3)")
         if r.get("gaia_fonte"): s[i] -= 1; why[i].append("fonte_Gaia_no_local(-1)")
-        if r.get("nights", 1) >= 2: s[i] += 2; why[i].append(f"{int(r['nights'])}_noites(+2)")
+        if r.get("nights", 1) >= 2: s[i] += 2; why[i].append(f"2_ou_mais_noites(intervalo {int(r['nights'])} d,+2)")
         else: s[i] -= 1; why[i].append("uma_noite_so(-1)")
         if r.get("nao_checado"): s[i] -= 3; why[i].append("anterioridade_nao_checada(-3)")
     o = o.copy(); o["escore"] = s; o["porque"] = ["; ".join(w) for w in why]
@@ -479,13 +524,13 @@ def figura(sel, path):
     fig.tight_layout(); fig.savefig(path, dpi=130, facecolor=fig.get_facecolor()); plt.close(fig)
 
 
-def processa(o, nome, max_consulta, reg, ledger, bts=None):
+def processa(o, nome, max_consulta, reg, ledger, bts=None, tns=None):
     """escore barato -> consulta SIMBAD/Gaia nos mais promissores -> reescore dos não conhecidos."""
     if o.empty: return o, o
     o = o.copy(); o["gaia_fonte"] = False; o["nao_checado"] = False
     if nome == "rubin": o = historia(o)
     o = escore_estranho(o).sort_values("escore", ascending=False).head(max_consulta)
-    o = marcar_conhecidos(o, reg, bts)
+    o = marcar_conhecidos(o, reg, bts, tns)
     ledger.append({"etapa": "filtro_conhecido", "fonte": nome, "consultados": len(o), "conhecidos": int(o["conhecido"].sum()), "nao_checados": int(o["nao_checado"].sum())})
     novos = escore_estranho(o[~o["conhecido"]].drop(columns=["escore", "porque"]))
     novos["pct"] = novos["escore"].rank(pct=True) if len(novos) else []
@@ -539,6 +584,13 @@ def tipos_bts(hoje):
         log("bts_tipos_erro", err=str(e)); return {}
 
 
+def novidade(motivo):
+    """Frase do relatório: nunca chamar de novo o que já está no TNS."""
+    for p in str(motivo).split(";"):
+        if p.startswith("tns_sem_tipo:"): return f"JÁ REPORTADO no TNS como {p[13:]}, sem tipo; não é achado nosso"
+    return "não checada no TNS" if "nao_checado_tns" in str(motivo) else "sem registro no TNS (3\"), nem tipo no BTS"
+
+
 def fontes_mal_checadas(ledger, limite=MAX_NAO_CHECADO):
     """Fontes em que o serviço de veto (Gaia, SIMBAD/NED) falhou para mais de `limite` dos objetos."""
     return [x["fonte"] for x in ledger if x.get("etapa") == "filtro_conhecido" and x["consultados"] and x["nao_checados"] / x["consultados"] > limite]
@@ -552,6 +604,7 @@ def main():
     ledger = []; hoje = utcnow().strftime("%Y%m%d"); reg = carregar_registro(); ledger.append({"registro_ids": len(reg)})
     fontes = {"rubin": lambda: fonte_rubin(a.hours, ledger), "ztf": lambda: fonte_ztf(ledger), "arquivo": lambda: fonte_arquivo(ledger)}
     cons, nov = [], {}; parcial = []; bts = tipos_bts(hoje); ledger.append({"versao": VERSAO, "regra_conhecidos": REGRA_CONHECIDOS, "bts_classificados": len(bts)})
+    tns = catalogo_tns(); ledger.append({"tns_espelho": None if tns is None else len(tns)})
     for nm in a.fontes.split(","):
         try: o = fontes[nm]()
         except Exception as e:
@@ -560,7 +613,7 @@ def main():
         if nm in ("rubin", "ztf") and len(o) == 0: parcial.append(nm); log("FONTE_VAZIA_RODADA_PARCIAL", fonte=nm)
         grupos = [(g, x) for g, x in o.groupby("fonte")] if len(o) else []
         for g, x in grupos:
-            c, n = processa(x, "rubin" if g == "rubin" else g, a.max_simbad if not g.startswith("arquivo") else 60, reg, ledger, bts)
+            c, n = processa(x, "rubin" if g == "rubin" else g, a.max_simbad if not g.startswith("arquivo") else 60, reg, ledger, bts, tns)
             if len(c): cons.append(c)
             if len(n): nov[g] = n
     if not nov:
@@ -584,14 +637,16 @@ def main():
     sel = pd.concat([est.head(3), bel[~bel["id"].isin(est.head(3)["id"])].head(2)]).head(a.top)
     figura(sel, f"{a.out}/manha_{hoje}.png")
     resumo = "; ".join(f"{x['fonte']}: {x['consultados']} consultados, {x['conhecidos']} conhecidos" for x in ledger if x.get("etapa") == "filtro_conhecido")
-    L = [f"# Caçador diário NEXO, {hoje} (v{VERSAO})", ""] + ([f"> **RODADA PARCIAL: o serviço de veto falhou para mais de {MAX_NAO_CHECADO:.0%} dos objetos em {', '.join(mal)}.** Lote prospectivo não congelado; refazer.", ""] if mal else []) + ([f"> **RODADA PARCIAL: fontes fora do ar ({', '.join(parcial)}).** Lote prospectivo não congelado.", ""] if parcial else []) + [ "> **RANKING NÃO CALIBRADO.** O escore é um índice de ordenação, não probabilidade de exotismo. A AUC do BTS (0,78) é retrospectiva, em objetos com curva de 30 d; não se aplica ao top-k diário (objetos jovens, pré-filtro e fallback). Validação em curso: teste prospectivo (prospectivo/).", "", "Rótulo: **suspeitamos**. Anterioridade só parcial: SIMBAD/NED (3\"), Gaia DR3 (1,5\"), TNS/SSO via Fink, tipos espectroscópicos do ZTF BTS, registro_conhecidos. Galáxia a menos de 3\" é contexto (hospedeira), não exclui.", "", f"Fontes e filtro: {resumo}.", ""]
+    L = [f"# Caçador diário NEXO, {hoje} (v{VERSAO})", ""] + ([f"> **RODADA PARCIAL: o serviço de veto falhou para mais de {MAX_NAO_CHECADO:.0%} dos objetos em {', '.join(mal)}.** Lote prospectivo não congelado; refazer.", ""] if mal else []) + ([f"> **RODADA PARCIAL: fontes fora do ar ({', '.join(parcial)}).** Lote prospectivo não congelado.", ""] if parcial else []) + [ "> **RANKING NÃO CALIBRADO.** O escore é um índice de ordenação, não probabilidade de exotismo. A AUC do BTS (0,78) é retrospectiva, em objetos com curva de 30 d; não se aplica ao top-k diário (objetos jovens, pré-filtro e fallback). Validação em curso: teste prospectivo (prospectivo/).", "", "Rótulo: **suspeitamos**. Anterioridade só parcial: SIMBAD/NED (3\"), Gaia DR3 (1,5\"), TNS por lista pública (3\"; tipo exclui, sem tipo é contexto), SSO via Fink, tipos espectroscópicos do ZTF BTS, registro_conhecidos. Galáxia a menos de 3\" é contexto (hospedeira), não exclui.", "", f"Fontes e filtro: {resumo}.", ""]
     trunc = consultas_truncadas(ledger)
     if trunc: L += [f"> **COBERTURA TRUNCADA: {', '.join(trunc)} bateu no teto da consulta (Fink {TETO_FINK}, ALeRCE {TETO_ALERCE}).** Há objetos que não foram vistos; no ALeRCE ficam de fora os de menos detecções.", ""]
     for i, r in enumerate(sel.itertuples(), 1):
         funil = "bonito" if r.id in set(bel["id"]) and r.id not in set(est["id"]) else "estranho"
-        L += [f"## {i}. {r.id} ({funil}; fonte {r.fonte})", f"- RA/Dec {r.ra:.5f} {r.dec:+.5f}; tags: {r.tags}", f"- m_AB(max)={r.mag_max:.2f}; S/N={r.snr_max:.0f}; alertas/detecções {int(r.n_alert)}; noites/dias {r.nights:.0f}; rms posição {r.pos_rms_as:.2f}\"" if pd.notna(r.mag_max) else f"- alertas/detecções {int(r.n_alert)}; noites/dias {r.nights:.0f}",
-              f"- Escore {r.escore:g} (percentil {r.pct:.2f} na sua fonte): {r.porque}", f"- Filtro de conhecidos: {r.motivo or 'nada encontrado'}",
+        L += [f"## {i}. {r.id} ({funil}; fonte {r.fonte})", f"- RA/Dec {r.ra:.5f} {r.dec:+.5f}; tags: {r.tags}", f"- m_AB(max)={r.mag_max:.2f}; S/N={r.snr_max:.0f}; alertas/detecções {int(r.n_alert)}; intervalo {r.nights:.0f} d; rms posição {r.pos_rms_as:.2f}\"" if pd.notna(r.mag_max) else f"- alertas/detecções {int(r.n_alert)}; intervalo {r.nights:.0f} d",
+              f"- Escore {r.escore:g} (percentil {r.pct:.2f} na sua fonte): {r.porque}", f"- Novidade: {novidade(r.motivo)}", f"- Filtro de conhecidos: {r.motivo or 'nada encontrado'}",
               f"- Viewer: https://www.legacysurvey.org/viewer?ra={r.ra:.5f}&dec={r.dec:.5f}&layer=ls-dr10&zoom=15", ""]
+    tip = allc[allc["motivo"].astype(str).str.contains("TNS:")]
+    if len(tip): L += ["## Já classificados no TNS (não são achado nosso; servem para stories com o nome oficial)", ""] + [f"- {r.id}: {next(p for p in r.motivo.split(';') if p.startswith('TNS:'))[4:]}; RA/Dec {r.ra:.5f} {r.dec:+.5f}" for r in tip.itertuples()] + [""]
     L += ["## Limites", "- Escores aditivos, ver calibracao/ (injeção-recuperação de controle positivo). Ranking, não detecção.",
           "- Sem espectro: 'exótico' = sem contraparte nos catálogos acima, não = novo tipo.",
           "- Fonte arquivo (ANOM-PIX) tem recall <50% e topo dominado por falhas conhecidas do Redrock; entra só com o filtro Gaia/SIMBAD.",
