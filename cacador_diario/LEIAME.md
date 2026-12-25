@@ -99,3 +99,12 @@ Parecer da Lumia (FILA 20261225-LUMIA-CACADOR-NED-CACHE-PARECER) apontou dois fa
 
 ### 25/12, 4a e 5a rodadas (v0.7, 13:44Z e 14:17Z)
 A 5a reaproveitou as respostas da 4a e ficou completa: lote de 25/12 CONGELADO com v0.7 (pool 216). O 5o do top-k (LSST171387543923720317) e um dos quatro rastros de satelite ja identificados: conta como erro do ranking, nao foi retirado.
+
+## v0.8 (25/12): estado por servico no veto
+Parecer da Lumia (FILA 20261225-LUMIA-CACADOR-V07-INTEGRACAO-PARECER): ate a v0.7, SIMBAD fora do ar com NED vazio (ou o inverso) saia como "checado, vazio". Confirmado no codigo de producao.
+- Cada servico guarda o seu estado: nao_checado_simbad, nao_checado_ned, nao_checado_simbad_ned, nao_checado_gaia, nao_checado_tns. O ledger ganha `sem_resposta` por servico. Um veto positivo exclui o objeto mesmo com outro servico fora, e o objeto excluido nao conta como falta.
+- `test_veto.py` ganhou `test_integracao` (veto, escore, gate de 10%).
+- CONSEQUENCIA: com o SIMBAD fora do ar, a rodada sai PARCIAL e nao congela lote. Em 25/12 o espelho de Harvard nao respondeu e o CDS devolvia "Page unavailable" (404).
+- IMPACTO NA RODADA DE 25/12: o SIMBAD nao respondeu para nenhum objeto do Rubin, do ZTF e do ANOM-PIX. Pela regra nova ficariam sem checagem completa 91/95, 81/84, 56/60 e 8/60 (contas com as respostas guardadas do dia; ZTF sem reaplicar TNS e BTS, logo e um teto). O lote de 25/12 (v0.7) fica como esta, sem reabrir: declarar esta falta na precisao@k, separado por versao.
+- QUANTO O SIMBAD FAZ FALTA: onde os dois responderam (30 objetos do escorefraco), 4 foram excluidos so pelo SIMBAD, todos estrelas variaveis. Sem medida para Rubin e ZTF.
+- Lotes anteriores: so a rodada de 19/12 tem exclusoes pelo SIMBAD em numero (20); 20 a 23/12 tem 0 ou 1, coerente com o SIMBAD fora do ar.

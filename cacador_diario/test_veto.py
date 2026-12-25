@@ -1,4 +1,4 @@
-"""Regressão do veto (v0.7): falso 'vazio' na virada RA 0/360 e em HTTP 200 com erro; validade do cache do dia. Uso: python3 test_veto.py"""
+"""Regressão do veto (v0.7): falso 'vazio' na virada RA 0/360, em HTTP 200 com erro e com um serviço fora do ar (v0.8); validade do cache do dia. Uso: python3 test_veto.py"""
 import json, os, sys, tempfile
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__))); import cacador as c
 
@@ -64,5 +64,31 @@ def test_cache():
         finally: c.CACHE_VETO.update(arq=None, d={})
 
 
+def test_integracao():
+    """Do veto ao gate de 10%: cada combinação de SIMBAD, NED e Gaia passa por processa() e fontes_mal_checadas()."""
+    nomes = ("simbad_lote", "ned_lote", "gaia_lote", "historia"); velho = [getattr(c, n) for n in nomes]
+    qso = {"main_id": "Q", "otype": "QSO", "ra": 10.0, "dec": 1.0}; nq = {**qso, "main_id": "NED:Q"}; gal = {**nq, "otype": "G"}
+    tns = c.pd.DataFrame(columns=["ra", "dec", "nome", "tipo"])
+    o = c.pd.DataFrame([dict(id=f"L{i}", fonte="rubin", ra=10.0 + i, dec=1.0, tags="", dflux_rel=0.0, dt_h=0.0, mag_max=21.0, snr_max=10.0, n_alert=1, pos_rms_as=0.0, nights=1) for i in range(10)])
+    def roda(s, n, g=()):
+        g = None if g is None else list(g); led = []
+        for nome, v in zip(nomes, (s, n, g)): setattr(c, nome, lambda p, v=v: [v] * len(p))
+        c.historia = lambda x: x
+        t, novos = c.processa(o, "rubin", 120, (), led, None, tns)
+        return bool(t.conhecido.all()), bool(t.nao_checado.all()), c.fontes_mal_checadas(led) == ["rubin"], led[0]["sem_resposta"], (novos.escore.max() if len(novos) else None)
+    try:
+        livre = roda([], []); assert livre[:3] == (False, False, False) and set(livre[3].values()) == {0}
+        for s, n, g, falta in ((None, [], (), "simbad"), ([], None, (), "ned"), (None, [gal], (), "simbad"), ([], [], None, "gaia")):
+            r = roda(s, n, g); assert r[:3] == (False, True, True) and r[3][falta] == 10 and sum(r[3].values()) == 10 and r[4] == livre[4] - 3, (s, n, g, r)
+        r = roda(None, None); assert r[:3] == (False, True, True) and r[3]["simbad"] == r[3]["ned"] == 10
+        for s, n, g in ((None, [nq], ()), ([qso], None, ()), ([qso], [], None)):                    # veto positivo vale mesmo com outro serviço fora
+            assert roda(s, n, g)[:3] == (True, False, False), (s, n, g)
+        for k, parcial in ((1, False), (2, True)):                                                  # 10% passa, 20% bloqueia
+            led = []; c.simbad_lote = lambda p, k=k: [None] * k + [[]] * (len(p) - k); c.ned_lote = c.gaia_lote = lambda p: [[]] * len(p)
+            c.processa(o, "rubin", 120, (), led, None, tns); assert (c.fontes_mal_checadas(led) == ["rubin"]) is parcial
+    finally:
+        for n, f in zip(nomes, velho): setattr(c, n, f)
+
+
 if __name__ == "__main__":
-    test_posicao(); test_status(); test_cache(); print("3 testes ok")
+    test_posicao(); test_status(); test_cache(); test_integracao(); print("4 testes ok")

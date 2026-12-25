@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Caçador diário de objetos exóticos (NEXO) v0.7.
+"""Caçador diário de objetos exóticos (NEXO) v0.8.
 
 Fluxo: FONTES novas -> FILTRO "já conhecido" -> ESCORE -> dois funis (bonito / estranho).
 Sem astropy; só numpy/pandas/requests/matplotlib/PIL. Tudo rotulado "suspeitamos"
@@ -17,8 +17,8 @@ TNS_ESPELHO = "https://www.rochesterastronomy.org/snimages/sndate.html"   # list
 LS_CUT = "https://www.legacysurvey.org/viewer/jpeg-cutout"
 TAGS = ["extragalactic_new_candidate", "hostless_candidate", "faint_trails"]
 # tipos SIMBAD que tornam o objeto "conhecido" para o funil de transientes
-VERSAO = "0.7"
-REGRA_CONHECIDOS = "item-a-item+tns+tap-validado-20261225"   # até a v0.4 a cadeia "NED:" em qualquer lugar do motivo descartava também a galáxia hospedeira
+VERSAO = "0.8"
+REGRA_CONHECIDOS = "item-a-item+tns+tap-validado+estado-por-servico-20261225"   # até a v0.4 a cadeia "NED:" em qualquer lugar do motivo descartava também a galáxia hospedeira
 AQUI = os.path.dirname(os.path.abspath(__file__))
 MAX_NAO_CHECADO = 0.10                       # fração por fonte acima da qual o lote prospectivo não é congelado
 # tipos SIMBAD (lista histórica, não usada no filtro)
@@ -411,11 +411,10 @@ def marcar_conhecidos(o, registro_ids=(), bts=None, tns=None):
     rows = [r for _, r in o.iterrows()]
     pos = [(r["ra"], r["dec"]) for r in rows]
     sims = com_cache("SIMBAD", 3.0, pos, simbad_lote); neds = com_cache("NED", 3.0, pos, ned_lote)
-    sims = [(a if a is not None else b) if b is None else ((a or []) + b if a is not None else b) for a, b in zip(sims, neds)]
     gs = com_cache("GAIA", 1.5, pos, lambda p: gaia_lote([{"ra": a, "dec": b} for a, b in p]))
-    res = list(zip(sims, gs))
+    res = list(zip(sims, neds, gs))
     mot, sim, gai = [], [], []
-    for r, (s, g) in zip(rows, res):
+    for r, (a, b, g) in zip(rows, res):
         m = []
         if pd.notna(r.get("ssid")) and r.get("ssid") not in (0, "0"):
             m.append("sistema_solar")
@@ -426,8 +425,11 @@ def marcar_conhecidos(o, registro_ids=(), bts=None, tns=None):
             if t: m.append(t)
         if bts and str(r.get("id")) in bts:
             m.append("BTS:" + str(bts[str(r["id"])]).replace(";", ","))   # já classificado por espectro
+        s = None if a is None and b is None else (a or []) + (b or [])   # cada serviço mantém o seu estado: vazio de um não cobre a falta do outro
         if s is None: m.append("nao_checado_simbad_ned")
         else:
+            if a is None: m.append("nao_checado_simbad")
+            if b is None: m.append("nao_checado_ned")
             for x in s:
                 ned = str(x["main_id"]).startswith("NED:")
                 pre = "hospedeira" if x["otype"] in HOST_TIPOS else (("NED" if x["otype"] in NED_CONHECIDO else "ned_ctx") if ned else "SIMBAD")
@@ -445,7 +447,7 @@ def marcar_conhecidos(o, registro_ids=(), bts=None, tns=None):
     o = o.copy(); o["motivo"] = mot; o["simbad"] = sim; o["gaia"] = gai
     o["conhecido"] = o["motivo"].apply(eh_conhecido)
     o["gaia_fonte"] = o["motivo"].str.contains("Gaia_fonte_sem_plx")
-    o["nao_checado"] = o["motivo"].str.contains("nao_checado")
+    o["nao_checado"] = o["motivo"].str.contains("nao_checado") & ~o["conhecido"]   # um veto positivo basta, mesmo com outro serviço fora do ar
     return o
 
 
@@ -577,7 +579,8 @@ def processa(o, nome, max_consulta, reg, ledger, bts=None, tns=None):
     if nome == "rubin": o = historia(o)
     o = escore_estranho(o).sort_values("escore", ascending=False).head(max_consulta)
     o = marcar_conhecidos(o, reg, bts, tns)
-    ledger.append({"etapa": "filtro_conhecido", "fonte": nome, "consultados": len(o), "conhecidos": int(o["conhecido"].sum()), "nao_checados": int(o["nao_checado"].sum())})
+    ledger.append({"etapa": "filtro_conhecido", "fonte": nome, "consultados": len(o), "conhecidos": int(o["conhecido"].sum()), "nao_checados": int(o["nao_checado"].sum()),
+                   "sem_resposta": {k: int(o["motivo"].str.contains(f"nao_checado_(?:{p})(?:;|$)", regex=True).sum()) for k, p in (("simbad", "simbad|simbad_ned"), ("ned", "ned|simbad_ned"), ("gaia", "gaia"), ("tns", "tns"))}})
     novos = escore_estranho(o[~o["conhecido"]].drop(columns=["escore", "porque"]))
     novos["pct"] = novos["escore"].rank(pct=True) if len(novos) else []
     return o, novos.sort_values(["escore", "n_alert"], ascending=False)
