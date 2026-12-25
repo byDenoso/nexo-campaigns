@@ -1,12 +1,10 @@
-# Caçador diário NEXO, 20261225 (v0.6)
-
-> **RODADA PARCIAL: o serviço de veto falhou para mais de 10% dos objetos em arquivo_anompix, arquivo_escorefraco.** Lote prospectivo não congelado; refazer.
+# Caçador diário NEXO, 20261225 (v0.7)
 
 > **RANKING NÃO CALIBRADO.** O escore é um índice de ordenação, não probabilidade de exotismo. A AUC do BTS (0,78) é retrospectiva, em objetos com curva de 30 d; não se aplica ao top-k diário (objetos jovens, pré-filtro e fallback). Validação em curso: teste prospectivo (prospectivo/).
 
 Rótulo: **suspeitamos**. Anterioridade só parcial: SIMBAD/NED (3"), Gaia DR3 (1,5"), TNS por lista pública (3"; tipo exclui, sem tipo é contexto), SSO via Fink, tipos espectroscópicos do ZTF BTS, registro_conhecidos. Galáxia a menos de 3" é contexto (hospedeira), não exclui.
 
-Fontes e filtro: rubin: 95 consultados, 4 conhecidos; ztf: 84 consultados, 41 conhecidos; arquivo_anompix: 60 consultados, 2 conhecidos; arquivo_escorefraco: 60 consultados, 23 conhecidos.
+Fontes e filtro: rubin: 95 consultados, 4 conhecidos; ztf: 84 consultados, 41 conhecidos; arquivo_anompix: 60 consultados, 4 conhecidos; arquivo_escorefraco: 60 consultados, 34 conhecidos.
 
 > **COBERTURA TRUNCADA: alerce_stamp_classifier bateu no teto da consulta (Fink 1000, ALeRCE 200).** Há objetos que não foram vistos; no ALeRCE ficam de fora os de menos detecções.
 
@@ -34,21 +32,21 @@ Fontes e filtro: rubin: 95 consultados, 4 conhecidos; ztf: 84 consultados, 41 co
 - Filtro de conhecidos: nada encontrado
 - Viewer: https://www.legacysurvey.org/viewer?ra=238.95911&dec=32.65790&layer=ls-dr10&zoom=15
 
-## 4. GAIA4179610216810868992 (bonito; fonte arquivo_escorefraco)
-- RA/Dec 292.87417 -17.89415; tags: G=15.7 plx/e=5.1
-- m_AB(max)=15.72; S/N=nan; alertas/detecções 1; intervalo 1 d; rms posição 0.00"
-- Escore 2.74692 (percentil 0.74 na sua fonte): pmin=1.79e-05; tipo_STAR(-1); fonte_Gaia(-1)
-- Novidade: ausente da lista pública consultada (3"; espelho parcial, não prova ausência no TNS), sem tipo no BTS
-- Filtro de conhecidos: ned_ctx:NED:WISEA J193129.81-175339.0(?);Gaia_fonte_sem_plx:4179610216808263040;Gaia_fonte_sem_plx:4179610216804745472
-- Viewer: https://www.legacysurvey.org/viewer?ra=292.87417&dec=-17.89415&layer=ls-dr10&zoom=15
+## 4. ZTF26abvkzeo (bonito; fonte ztf)
+- RA/Dec 230.60013 -9.37898; tags: nan
+- alertas/detecções 7; intervalo 7 d
+- Escore 3.1 (percentil 0.49 na sua fonte): v04_p=0.31(AUC_teste_BTS 0,78; janela 7 d); janela_incompleta
+- Novidade: JÁ REPORTADO no TNS como AT2026abyz, sem tipo; não é achado nosso
+- Filtro de conhecidos: tns_sem_tipo:AT2026abyz;hospedeira:NED:WISEA J152224.09-092244.8(G)
+- Viewer: https://www.legacysurvey.org/viewer?ra=230.60013&dec=-9.37898&layer=ls-dr10&zoom=15
 
-## 5. GAIA6857897186307510656 (bonito; fonte arquivo_escorefraco)
-- RA/Dec 311.02659 -20.26636; tags: G=15.7 plx/e=5.6
-- m_AB(max)=15.69; S/N=nan; alertas/detecções 1; intervalo 1 d; rms posição 0.00"
-- Escore 2.74692 (percentil 0.74 na sua fonte): pmin=1.79e-05; tipo_STAR(-1); fonte_Gaia(-1)
-- Novidade: ausente da lista pública consultada (3"; espelho parcial, não prova ausência no TNS), sem tipo no BTS
-- Filtro de conhecidos: ned_ctx:NED:WISEA J204406.38-201559.0(?);Gaia_fonte_sem_plx:6857897190604629376
-- Viewer: https://www.legacysurvey.org/viewer?ra=311.02659&dec=-20.26636&layer=ls-dr10&zoom=15
+## 5. ZTF26acmpxrb (bonito; fonte ztf)
+- RA/Dec 129.32464 -3.08786; tags: nan
+- alertas/detecções 16; intervalo 8 d
+- Escore 4.14 (percentil 0.65 na sua fonte): v04_p=0.41(AUC_teste_BTS 0,78; janela 8 d); janela_incompleta
+- Novidade: JÁ REPORTADO no TNS como AT2026anxe, sem tipo; não é achado nosso
+- Filtro de conhecidos: tns_sem_tipo:AT2026anxe
+- Viewer: https://www.legacysurvey.org/viewer?ra=129.32464&dec=-3.08786&layer=ls-dr10&zoom=15
 
 ## Já classificados no TNS (não são achado nosso; servem para stories com o nome oficial)
 
