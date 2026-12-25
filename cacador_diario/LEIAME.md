@@ -89,3 +89,13 @@ PARCIAL nas tres, lote NAO congelado: o NED caiu em ondas e deixou >10% sem chec
 - CANDIDATO: LSST171374281772499036 (7,81136 -43,68285), suspeitamos de supernova. 5 deteccoes em 2 noites (MJD 61396,04 e 61399,06), confiabilidade 0,80 a 0,998. Fluxo da diferenca em i 2191+-329 -> 3322+-251 e 3633+-261 nJy (23,05 -> ~22,55 mag, subida de 3,4 sigma); g ~22,83. Galaxia hospedeira fraca (NED SSTSL2 J003114.97-434100.7 a ~3,7", talvez outra fonte). Ausente do espelho parcial do TNS. Photo-z nao obtido (Data Lab fora do ar).
 - DESCARTADOS: 4 faint_trails (RA ~136, Dec ~-10,6) colineares a 0,04" ao longo de 18': rastro de satelite. LSST171387541365194817 = quasar (z 0,372). DESI39632936445677367 = ruido (ja descartado). GAIA5821046558716758016 sem imagem.
 - ZTF26aciwuqg = AT2026akvs (ja reportado) passou do maximo (g 18,56 -> 18,84). ZTF26acoocpx sem deteccao nova.
+
+## v0.7 (25/12): veto validado e cache do dia
+Parecer da Lumia (FILA 20261225-LUMIA-CACADOR-NED-CACHE-PARECER) apontou dois falsos "vazio" na v0.6, confirmados no codigo de producao: (1) separacao calculada por subtracao bruta de RA falhava na virada 360/0 (NED e SIMBAD; a Gaia ja tratava); (2) HTTP 200 com erro declarado e data=[] era lido como vazio (NED, SIMBAD e Gaia).
+- `sep_as`: separacao esferica (haversine). `linhas_tap`: rejeita erro, OVERFLOW, colunas ausentes, linha incompleta ou sem posicao; rejeicao vira None (nao_checado).
+- `com_cache`: guarda em cache_veto/AAAAMMDD.json so respostas validas, com chave servico, raio e posicao (6 casas); vale para o mesmo dia UTC e a mesma versao. Falha nunca e guardada. Refazer a rodada no dia repete so o que falhou.
+- `test_veto.py`: a v0.6 falha nos testes de posicao e de status, a v0.7 passa. Impacto do caso 1 nas rodadas gravadas: nenhuma das 1.037 posicoes consultadas esta a menos de 3" de RA 0. Impacto do caso 2: nao mensuravel (a v0.6 nao gravava a resposta bruta).
+- v0.6 preservada em cacador_v06_20261225.py. Vale so para a frente.
+
+### 25/12, 4a e 5a rodadas (v0.7, 13:44Z e 14:17Z)
+A 5a reaproveitou as respostas da 4a e ficou completa: lote de 25/12 CONGELADO com v0.7 (pool 216). O 5o do top-k (LSST171387543923720317) e um dos quatro rastros de satelite ja identificados: conta como erro do ranking, nao foi retirado.

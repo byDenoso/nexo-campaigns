@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Caçador diário de objetos exóticos (NEXO) v0.6.
+"""Caçador diário de objetos exóticos (NEXO) v0.7.
 
 Fluxo: FONTES novas -> FILTRO "já conhecido" -> ESCORE -> dois funis (bonito / estranho).
 Sem astropy; só numpy/pandas/requests/matplotlib/PIL. Tudo rotulado "suspeitamos"
@@ -17,8 +17,9 @@ TNS_ESPELHO = "https://www.rochesterastronomy.org/snimages/sndate.html"   # list
 LS_CUT = "https://www.legacysurvey.org/viewer/jpeg-cutout"
 TAGS = ["extragalactic_new_candidate", "hostless_candidate", "faint_trails"]
 # tipos SIMBAD que tornam o objeto "conhecido" para o funil de transientes
-VERSAO = "0.6"
-REGRA_CONHECIDOS = "item-a-item+tns-20261224"   # até a v0.4 a cadeia "NED:" em qualquer lugar do motivo descartava também a galáxia hospedeira
+VERSAO = "0.7"
+REGRA_CONHECIDOS = "item-a-item+tns+tap-validado-20261225"   # até a v0.4 a cadeia "NED:" em qualquer lugar do motivo descartava também a galáxia hospedeira
+AQUI = os.path.dirname(os.path.abspath(__file__))
 MAX_NAO_CHECADO = 0.10                       # fração por fonte acima da qual o lote prospectivo não é congelado
 # tipos SIMBAD (lista histórica, não usada no filtro)
 SIMBAD_STAR_LIKE = {"*", "**", "V*", "Mi*", "Pe*", "WD*", "LM*", "BD*", "Em*", "C*", "RR*", "Ce*", "Fl*", "Er*", "Or*", "RG*", "AB*", "SB*", "EB*", "Psr", "HB*", "dS*", "bC*", "BY*", "RS*", "Ro*", "TT*", "pr*", "s*b", "S*", "NL*", "No*", "CV*", "DQ*", "AM*", "XB*", "LXB", "HXB"}
@@ -205,6 +206,55 @@ def carregar_registro():
 
 
 # ---------------------------------------------------------------- FILTRO "JÁ CONHECIDO"
+def sep_as(ra1, dec1, ra2, dec2):
+    """Separação esférica em segundos de arco (haversine): vale na virada RA 360/0 e perto dos polos."""
+    a1, d1, a2, d2 = map(math.radians, (ra1, dec1, ra2, dec2))
+    h = math.sin((d2 - d1) / 2) ** 2 + math.cos(d1) * math.cos(d2) * math.sin((a2 - a1) / 2) ** 2
+    return 3600 * math.degrees(2 * math.asin(min(1.0, math.sqrt(h))))
+
+
+def linhas_tap(j, campos):
+    """Linhas de uma resposta TAP em JSON. Levanta ValueError se a resposta declara erro ou corte, ou não traz as colunas pedidas: HTTP 200 sem isso não prova 'vazio'."""
+    if not isinstance(j, dict): raise ValueError("resposta TAP não é objeto")
+    resto = {k: v for k, v in j.items() if k not in ("metadata", "data")}
+    if any(k.lower() in ("error", "errors") and v for k, v in resto.items()) or re.search(r'"(ERROR|OVERFLOW)"', json.dumps(resto), re.I):
+        raise ValueError("TAP declarou erro: " + json.dumps(resto)[:200])
+    if not isinstance(j.get("metadata"), list) or not isinstance(j.get("data"), list): raise ValueError("resposta TAP sem metadata/data")
+    nomes = [c["name"] for c in j["metadata"]]
+    if not set(campos) <= set(nomes): raise ValueError(f"colunas ausentes: {set(campos) - set(nomes)}")
+    res = [dict(zip(nomes, lin)) for lin in j["data"] if len(lin) == len(nomes)]
+    if len(res) != len(j["data"]) or any(x["ra"] is None or x["dec"] is None for x in res): raise ValueError("linha TAP incompleta")
+    return res
+
+
+CACHE_VETO = {"arq": None, "d": {}}   # respostas válidas do dia; desligado enquanto `arq` for None
+
+
+def abre_cache_veto(arq, dia):
+    """Reaproveita as respostas do mesmo dia UTC e da mesma versão; qualquer outra coisa é descartada."""
+    CACHE_VETO.update(arq=arq, cab={"dia": dia, "versao": VERSAO}, d={})
+    try:
+        with open(arq) as f: j = json.load(f)
+        if j["cab"] == CACHE_VETO["cab"]: CACHE_VETO["d"] = j["d"]
+    except (OSError, ValueError, KeyError, TypeError): pass
+    log("cache_veto", respostas=len(CACHE_VETO["d"]))
+
+
+def com_cache(servico, raio, pos, consulta):
+    """Mesmo contrato de `consulta` (lista alinhada; None = não checado). Falha nunca é guardada, então volta a ser consultada na próxima rodada do dia."""
+    if CACHE_VETO["arq"] is None: return consulta(pos)
+    d = CACHE_VETO["d"]; ks = [f"{servico}|{raio}|{ra:.6f}|{dec:.6f}" for ra, dec in pos]
+    falta = [i for i, k in enumerate(ks) if k not in d]
+    if falta:
+        for i, x in zip(falta, consulta([pos[i] for i in falta])):
+            if x is not None: d[ks[i]] = x
+        tmp = CACHE_VETO["arq"] + ".tmp"
+        with open(tmp, "w") as f: json.dump({"cab": CACHE_VETO["cab"], "d": d}, f)
+        os.replace(tmp, CACHE_VETO["arq"])
+    log("cache_veto_uso", servico=servico, do_cache=len(pos) - len(falta), consultados=len(falta), sem_resposta=sum(k not in d for k in ks))
+    return [d.get(k) for k in ks]
+
+
 def simbad_cone(ra, dec, rad_as=3.0):
     q = ("SELECT TOP 5 main_id, otype, nbref, ra, dec FROM basic WHERE CONTAINS(POINT('ICRS',ra,dec),"
          f"CIRCLE('ICRS',{ra:.6f},{dec:.6f},{rad_as/3600:.6f}))=1")
@@ -212,7 +262,7 @@ def simbad_cone(ra, dec, rad_as=3.0):
         try:
             r = requests.post(SIMBAD, data={"request": "doQuery", "lang": "adql", "format": "json", "query": q}, timeout=60)
             if r.status_code == 200:
-                j = r.json(); return [dict(zip([c["name"] for c in j["metadata"]], row)) for row in j["data"]]
+                return linhas_tap(r.json(), ("main_id", "otype", "ra", "dec"))
         except Exception:
             time.sleep(2)
     return None  # falha != vazio
@@ -237,7 +287,7 @@ def simbad_lote(pos, rad_as=3.0, lote=15):
             try:
                 r = requests.post(SIMBAD, data={"request": "doQuery", "lang": "adql", "format": "json", "query": q}, timeout=40)
                 if r.status_code == 200:
-                    j = r.json(); res = [dict(zip([c["name"] for c in j["metadata"]], row)) for row in j["data"]]; break
+                    res = linhas_tap(r.json(), ("main_id", "otype", "ra", "dec")); break
             except Exception:
                 pass
             time.sleep(8 * (t + 1))
@@ -246,11 +296,7 @@ def simbad_lote(pos, rad_as=3.0, lote=15):
             continue
         SIMBAD_FORA["caiu"] = False
         for i, (ra, dec) in enumerate(sub):
-            hit = []
-            for x in res:
-                dra = (x["ra"] - ra) * math.cos(math.radians(dec)); dd = x["dec"] - dec
-                if 3600 * math.hypot(dra, dd) <= rad_as: hit.append(x)
-            out[k + i] = hit
+            out[k + i] = [x for x in res if sep_as(x["ra"], x["dec"], ra, dec) <= rad_as]
         time.sleep(1)
     return out
 
@@ -274,14 +320,14 @@ def ned_lote(pos, rad_as=3.0, lote=15):
             try:
                 r = requests.post(NED, data={"request": "doQuery", "lang": "ADQL", "format": "json", "query": q}, timeout=60)
                 if r.status_code == 200:
-                    j = r.json(); res = [dict(zip([c["name"] for c in j["metadata"]], row)) for row in j["data"]]; break
+                    res = linhas_tap(r.json(), ("prefname", "prefphytype", "ra", "dec")); break
             except Exception:
                 pass
             time.sleep(5)
         if res is None: continue
         for i, (ra, dec) in enumerate(sub):
             out[k + i] = [{"main_id": "NED:" + str(x["prefname"]), "otype": x.get("prefphytype") or "?"} for x in res
-                          if 3600 * math.hypot((x["ra"] - ra) * math.cos(math.radians(dec)), x["dec"] - dec) <= rad_as]
+                          if sep_as(x["ra"], x["dec"], ra, dec) <= rad_as]
     return out
 
 
@@ -295,10 +341,10 @@ def gaia_bloco(pos, rad_as=1.5):
             if r.status_code != 503 or pausa is None: break
             time.sleep(pausa)
         if r.status_code != 200: return None
-        j = r.json(); res = [dict(zip([c["name"] for c in j["metadata"]], row)) for row in j["data"]]
+        res = linhas_tap(r.json(), ("source_id", "ra", "dec", "parallax_over_error"))
     except Exception:
         return None
-    return [[x for x in res if 3600 * math.hypot(((x["ra"] - ra + 180) % 360 - 180) * math.cos(math.radians(dec)), x["dec"] - dec) <= rad_as] for ra, dec in pos]
+    return [[x for x in res if sep_as(x["ra"], x["dec"], ra, dec) <= rad_as] for ra, dec in pos]
 
 
 def gaia_lote(rows, lote=15, espera=15):
@@ -364,9 +410,9 @@ def marcar_conhecidos(o, registro_ids=(), bts=None, tns=None):
     """Acrescenta colunas: conhecido (bool), motivo, simbad, gaia. Falha de consulta => 'nao_checado' (nunca vira 'novo')."""
     rows = [r for _, r in o.iterrows()]
     pos = [(r["ra"], r["dec"]) for r in rows]
-    sims = simbad_lote(pos); neds = ned_lote(pos)
+    sims = com_cache("SIMBAD", 3.0, pos, simbad_lote); neds = com_cache("NED", 3.0, pos, ned_lote)
     sims = [(a if a is not None else b) if b is None else ((a or []) + b if a is not None else b) for a, b in zip(sims, neds)]
-    gs = gaia_lote(rows)
+    gs = com_cache("GAIA", 1.5, pos, lambda p: gaia_lote([{"ra": a, "dec": b} for a, b in p]))
     res = list(zip(sims, gs))
     mot, sim, gai = [], [], []
     for r, (s, g) in zip(rows, res):
@@ -604,6 +650,7 @@ def main():
     ledger = []; hoje = utcnow().strftime("%Y%m%d"); reg = carregar_registro(); ledger.append({"registro_ids": len(reg)})
     fontes = {"rubin": lambda: fonte_rubin(a.hours, ledger), "ztf": lambda: fonte_ztf(ledger), "arquivo": lambda: fonte_arquivo(ledger)}
     cons, nov = [], {}; parcial = []; bts = tipos_bts(hoje); ledger.append({"versao": VERSAO, "regra_conhecidos": REGRA_CONHECIDOS, "bts_classificados": len(bts)})
+    os.makedirs(f"{AQUI}/cache_veto", exist_ok=True); abre_cache_veto(f"{AQUI}/cache_veto/{hoje}.json", hoje)
     tns = catalogo_tns(); ledger.append({"tns_espelho": None if tns is None else len(tns)})
     for nm in a.fontes.split(","):
         try: o = fontes[nm]()

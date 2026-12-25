@@ -27,10 +27,10 @@ def test_gaia_503():
     velho = c.requests.post, c.time.sleep; n = []; oks = [3]
     class R:
         def __init__(self, s): self.status_code = s
-        def json(self): return {"metadata": [{"name": k} for k in ("source_id", "ra", "dec")], "data": [[9, 10.0, 1.0]]}
+        def json(self): return {"metadata": [{"name": k} for k in ("source_id", "ra", "dec", "parallax_over_error")], "data": [[9, 10.0, 1.0, None]]}
     c.requests.post, c.time.sleep = (lambda *a, **k: (n.append(1), R(200 if len(n) >= oks[0] else 503))[1]), lambda s: None
     try:
-        assert c.gaia_bloco([(10.0, 1.0), (50.0, 1.0)]) == [[{"source_id": 9, "ra": 10.0, "dec": 1.0}], []] and len(n) == 3
+        assert c.gaia_bloco([(10.0, 1.0), (50.0, 1.0)]) == [[{"source_id": 9, "ra": 10.0, "dec": 1.0, "parallax_over_error": None}], []] and len(n) == 3
         n.clear(); oks[0] = 99; assert c.gaia_bloco([(10.0, 1.0)]) is None and len(n) == 4
     finally: c.requests.post, c.time.sleep = velho
 
