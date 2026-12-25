@@ -82,3 +82,10 @@ PARCIAL de novo: Rubin/Fink sem alertas depois de 22/12; SIMBAD fora do ar e NED
 - Destaque: ZTF26acmirpu = AT2026anns (ja reportado, sem tipo). g 20,58 -> 18,79 em 10 d (MJD 61388,2 a 61398,2), 10 deteccoes, drb mediano 0,9997, a 1,8" do centro da galaxia hospedeira azul. O classificador de recorte do ALeRCE da "bogus" p=0,52; dez deteccoes em tres bandas pesam contra.
 - Ausentes da lista publica e conferidos: ZTF25acrmtgc = quasar SDSS z=0,612; ZTF26acixpsd (z=0,375) e ZTF25acjbkvn (z=0,335) no nucleo de galaxias, variacao estocastica (provavel nucleo ativo). Nenhum novo.
 - ZTF26acoocpx: sem deteccao nova desde MJD 61398,4; segue em espera.
+
+### 25/12 (3 rodadas: 10:44Z, 11:02Z, 11:20Z)
+PARCIAL nas tres, lote NAO congelado: o NED caiu em ondas e deixou >10% sem checagem em fontes diferentes (Rubin 30/95; depois ZTF 30/84; depois arquivos). Cada fonte ficou completa em pelo menos uma rodada, mas nenhuma rodada ficou completa sozinha. Proposta (v0.7, so para a frente): guardar a resposta do veto por posicao no dia e reaproveitar na nova tentativa.
+- Rubin voltou no Fink: 95 objetos, ate MJD 61399,33. ZTF sem noite nova (ultimo dado MJD 61398,58).
+- CANDIDATO: LSST171374281772499036 (7,81136 -43,68285), suspeitamos de supernova. 5 deteccoes em 2 noites (MJD 61396,04 e 61399,06), confiabilidade 0,80 a 0,998. Fluxo da diferenca em i 2191+-329 -> 3322+-251 e 3633+-261 nJy (23,05 -> ~22,55 mag, subida de 3,4 sigma); g ~22,83. Galaxia hospedeira fraca (NED SSTSL2 J003114.97-434100.7 a ~3,7", talvez outra fonte). Ausente do espelho parcial do TNS. Photo-z nao obtido (Data Lab fora do ar).
+- DESCARTADOS: 4 faint_trails (RA ~136, Dec ~-10,6) colineares a 0,04" ao longo de 18': rastro de satelite. LSST171387541365194817 = quasar (z 0,372). DESI39632936445677367 = ruido (ja descartado). GAIA5821046558716758016 sem imagem.
+- ZTF26aciwuqg = AT2026akvs (ja reportado) passou do maximo (g 18,56 -> 18,84). ZTF26acoocpx sem deteccao nova.
