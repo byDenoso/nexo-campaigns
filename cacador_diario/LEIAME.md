@@ -108,3 +108,11 @@ Parecer da Lumia (FILA 20261225-LUMIA-CACADOR-V07-INTEGRACAO-PARECER): ate a v0.
 - IMPACTO NA RODADA DE 25/12: o SIMBAD nao respondeu para nenhum objeto do Rubin, do ZTF e do ANOM-PIX. Pela regra nova ficariam sem checagem completa 91/95, 81/84, 56/60 e 8/60 (contas com as respostas guardadas do dia; ZTF sem reaplicar TNS e BTS, logo e um teto). O lote de 25/12 (v0.7) fica como esta, sem reabrir: declarar esta falta na precisao@k, separado por versao.
 - QUANTO O SIMBAD FAZ FALTA: onde os dois responderam (30 objetos do escorefraco), 4 foram excluidos so pelo SIMBAD, todos estrelas variaveis. Sem medida para Rubin e ZTF.
 - Lotes anteriores: so a rodada de 19/12 tem exclusoes pelo SIMBAD em numero (20); 20 a 23/12 tem 0 ou 1, coerente com o SIMBAD fora do ar.
+
+### 26/12 (v0.8, 10:46Z, rodada no disco local)
+/mnt/project-files sem espaco: rodada feita em copia local (NEXO_FILES=/home/user/pf) e guardada no Drive e no repositorio. PARCIAL: SIMBAD fora do ar em todas as fontes, NED sem resposta em 30/120 (Rubin), 15/84 (ZTF) e 15/60 (escorefraco). Lote NAO congelado. TRUNCADO: Fink extragalactic_new_candidate (1000). Rubin com 345 objetos ate MJD 61400,36; ZTF sem noite nova desde MJD 61398,58.
+- CANDIDATO: LSST171391909196464373 (98,62399 -57,21468), suspeitamos de supernova. 4 deteccoes em 38 min na noite de 25/12 (MJD 61400,177 a 61400,204), confiabilidade 1,0, parado dentro de ~0,02". Diferenca: i 20,75, z 21,02. A ~1" de uma fonte fraca e extensa do Legacy Survey (hospedeira possivel). Sem fonte Gaia a 2", nada no NED a 5", ausente do espelho parcial do TNS a 5". SIMBAD nao respondeu. Uma noite so.
+- AT 2026aqch = LSST171387516688007230 (ja reportado, sem tipo): fora do centro de uma galaxia azul, z 20,74 -> 20,54 em 1 dia, i 20,46. Bom para stories.
+- LSST171374281772499036 (25/12): sem observacao nova.
+- DESCARTADOS: LSST171387532288197025 (z sobe 23% no fluxo total em 1 d, ponto azul com fonte Gaia: provavel quasar ou estrela variavel); LSST171387516577906829 (ponto azul com fonte Gaia, idem); ZTF25acrmtgc = quasar z 0,612; GAIA5821046558716758016 sem imagem.
+- PROSPECTIVO, 1a janela madura (lote 19/12, v0.4, 7 d): 16 de 50 objetos ZTF ganharam tipo (32%), nenhum exotico; os 2 ZTF do top-k seguem sem tipo. precisao@k indefinida: nao conclui nada.
