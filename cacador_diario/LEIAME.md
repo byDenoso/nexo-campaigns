@@ -116,3 +116,14 @@ Parecer da Lumia (FILA 20261225-LUMIA-CACADOR-V07-INTEGRACAO-PARECER): ate a v0.
 - LSST171374281772499036 (25/12): sem observacao nova.
 - DESCARTADOS: LSST171387532288197025 (z sobe 23% no fluxo total em 1 d, ponto azul com fonte Gaia: provavel quasar ou estrela variavel); LSST171387516577906829 (ponto azul com fonte Gaia, idem); ZTF25acrmtgc = quasar z 0,612; GAIA5821046558716758016 sem imagem.
 - PROSPECTIVO, 1a janela madura (lote 19/12, v0.4, 7 d): 16 de 50 objetos ZTF ganharam tipo (32%), nenhum exotico; os 2 ZTF do top-k seguem sem tipo. precisao@k indefinida: nao conclui nada.
+
+### 27/12 (v0.8, 11:15Z, disco local; /mnt ainda sem espaco)
+PARCIAL: SIMBAD fora do ar; NED e Gaia responderam para Rubin (Gaia 119/120) e ZTF, NED incompleto no arquivo. Lote NAO congelado. TRUNCADO: Fink extragalactic_new_candidate (1000). Ceu novo: Rubin ate MJD 61401,19; ZTF ate MJD 61401,36.
+- CANDIDATOS (suspeitamos de supernova; sem fonte Gaia, ausentes do espelho parcial do TNS a 5"; SIMBAD nao respondeu):
+  - LSST171391907913532053 (88,47639 -63,27136): 3 deteccoes em 2 noites, confiabilidade 1,0, i 21,44 -> 21,65 em 1 d, z 21,78; na borda de uma galaxia avermelhada, campo da Grande Nuvem de Magalhaes.
+  - ZTF26aclxanh (1,72323 +3,06809): 3 alertas firmes (MJD 61388,1 e dois em 61401,1), r 20,1 a 20,4, a ~3" do centro de uma galaxia.
+  - ZTF26acoqdqb (21,16244 -15,43088): so 1 alerta firme, g ~19,75 estavel; a ~0,9" do centro de uma galaxia compacta azul. Mais fraco: nucleo ativo tambem explica.
+- AT 2026amrv = ZTF26acjtggr (ja reportado, sem tipo): sem galaxia visivel no Legacy Survey; r 20,63 -> 19,61 em 27 d. Subida longa sem hospedeira visivel: vale acompanhar (supernova superluminosa e uma das hipoteses).
+- Sem observacao nova: LSST171374281772499036, LSST171391909196464373, ZTF26acoocpx.
+- DESCARTADOS: ZTF23abqtaqd, ZTF26acoqxak, ZTF26acossur, ZTF26acosttp (pontos azuis com fonte Gaia: provaveis quasares); LSST171387527831224480 (nucleo de galaxia, brilho estavel); LSST171391908376477773 (faint_trail de 1 alerta); GAIA5821046558716758016 (sem imagem). ZTF26acmkmpq sem imagem do Legacy Survey, perto do plano da Galaxia: nao avaliado.
+- PROSPECTIVO 7 d (v0.4): lote 20/12 com 17/46 tipados, 0 exoticos, 0 dos 2 ZTF do top-k tipados; congelado com 35% a 58% sem checagem. Nao conclui.
