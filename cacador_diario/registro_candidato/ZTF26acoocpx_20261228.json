@@ -1,0 +1,173 @@
+{
+ "id": "ZTF26acoocpx",
+ "ra_dec": [
+  126.77368,
+  22.60029
+ ],
+ "rotulo": "suspeitamos de supernova; alternativa: variavel cataclismica",
+ "nivel": "nenhum (HOLD)",
+ "elegibilidade_A": "NAO ESTABELECIDA: alerta ao vivo (ZTF); o Cacador nao define particao A/B para alertas, so os rankings de arquivo sao metade A. Nenhuma leitura de arquivo B.",
+ "aquisicao_nova_para_este_registro": false,
+ "epocas": {
+  "colunas": [
+   "mjd",
+   "fid",
+   "magpsf",
+   "sigmapsf",
+   "alerta_firme",
+   "ra",
+   "dec",
+   "distnr_arcsec"
+  ],
+  "dados": [
+   [
+    61381.487,
+    2,
+    20.77,
+    0.29,
+    0,
+    126.77355,
+    22.60044,
+    2.52
+   ],
+   [
+    61385.411,
+    2,
+    20.92,
+    0.29,
+    0,
+    126.77371,
+    22.60046,
+    2.43
+   ],
+   [
+    61394.328,
+    2,
+    20.31,
+    0.22,
+    0,
+    126.77368,
+    22.60025,
+    1.72
+   ],
+   [
+    61394.506,
+    1,
+    20.49,
+    0.23,
+    0,
+    126.77377,
+    22.60026,
+    12.05
+   ],
+   [
+    61394.507,
+    1,
+    20.34,
+    0.18,
+    0,
+    126.77368,
+    22.60023,
+    1.92
+   ],
+   [
+    61398.403,
+    1,
+    19.2,
+    0.2,
+    1,
+    126.77368,
+    22.60024,
+    1.92
+   ],
+   [
+    61398.437,
+    2,
+    19.33,
+    0.16,
+    0,
+    126.77369,
+    22.6002,
+    1.54
+   ],
+   [
+    61398.444,
+    2,
+    19.42,
+    0.24,
+    0,
+    126.77371,
+    22.60029,
+    1.94
+   ],
+   [
+    61401.368,
+    2,
+    19.02,
+    0.17,
+    0,
+    126.77366,
+    22.60024,
+    1.82
+   ],
+   [
+    61401.458,
+    1,
+    18.94,
+    0.14,
+    1,
+    126.77369,
+    22.60032,
+    12.37
+   ],
+   [
+    61401.483,
+    2,
+    19.19,
+    0.14,
+    1,
+    126.77366,
+    22.60033,
+    2.01
+   ]
+  ],
+  "fonte": "ALeRCE /ztf/v1/objects/ZTF26acoocpx/lightcurve, transcricao arredondada da saida lida em 28/12; resposta bruta nao foi salva"
+ },
+ "mascara": "alerta_firme=has_stamp; todas isdiffpos=1; drb mediano 0,99991 min 0,99979",
+ "controles": {
+  "TNS_espelho_Rochester_parcial_5as": "ausente (28/12, 44950 linhas)",
+  "SIMBAD_5as": "sem objeto",
+  "SIMBAD_8as": "sem objeto",
+  "Gaia_DR3_2as": "sem fonte",
+  "NED_10as": "galaxia SDSS J082705.71+223559.3 no raio; associacao nao medida",
+  "classificador_ALeRCE": "bogus 0,77 (stamp), 0,50 (amp)",
+  "imagem": "LS DR10: fonte fraca a ~1,7as"
+ },
+ "limites": "um so candidato; sem espectro, sem redshift, sem fotometria forcada; anterioridade parcial",
+ "linha_rodada_26_12": {
+  "ra": "126.77368561619542",
+  "dec": "22.600296046212318",
+  "n_alert": "6",
+  "pos_rms_as": "0.0",
+  "fonte": "ztf",
+  "id": "ZTF26acoocpx",
+  "dt_h": "405.98250000178814",
+  "gaia_fonte": "False",
+  "nao_checado": "True",
+  "nights": "16.915937500074506",
+  "escore": "6.36",
+  "porque": "v04_p=0.64(AUC_teste_BTS 0,78; janela 17 d); janela_incompleta",
+  "motivo": "nao_checado_simbad_ned",
+  "conhecido": "False",
+  "oid": "ZTF26acoocpx",
+  "ndet": "6.0",
+  "first": "61381.48671300011",
+  "last": "61398.40265050018",
+  "stellar": "False",
+  "stamp_class": "bogus",
+  "stamp_p": "0.7730251",
+  "p_v04": "0.6359582914348265",
+  "drb_med": "0.9997904"
+ },
+ "sha256_arquivo_rodada_26_12": "0380983e6a26c80ae1622f087e4f2af356b75585cf63c42071dadfcab92983c0"
+}
