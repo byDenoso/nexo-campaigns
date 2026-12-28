@@ -127,3 +127,10 @@ PARCIAL: SIMBAD fora do ar; NED e Gaia responderam para Rubin (Gaia 119/120) e Z
 - Sem observacao nova: LSST171374281772499036, LSST171391909196464373, ZTF26acoocpx.
 - DESCARTADOS: ZTF23abqtaqd, ZTF26acoqxak, ZTF26acossur, ZTF26acosttp (pontos azuis com fonte Gaia: provaveis quasares); LSST171387527831224480 (nucleo de galaxia, brilho estavel); LSST171391908376477773 (faint_trail de 1 alerta); GAIA5821046558716758016 (sem imagem). ZTF26acmkmpq sem imagem do Legacy Survey, perto do plano da Galaxia: nao avaliado.
 - PROSPECTIVO 7 d (v0.4): lote 20/12 com 17/46 tipados, 0 exoticos, 0 dos 2 ZTF do top-k tipados; congelado com 35% a 58% sem checagem. Nao conclui.
+
+### 28/12 (v0.8, /mnt voltou a aceitar gravacao; estado local de 26-27/12 copiado para ca)
+COMPLETA: SIMBAD voltou (4 passadas; a 1a veio com Rubin vazio). Lote congelado 11:09Z (pool 248). RODADA_PARCIAL.txt na pasta e resto das passadas anteriores. TRUNCADO: Fink extragalactic_new_candidate (1000) e ALeRCE stamp (200). Ceu novo: Rubin ate MJD 61402,3; ZTF 61402,15.
+- SUSPEITAMOS DE SUPERNOVA (ausentes do espelho parcial do TNS, sem SIMBAD/Gaia): ZTF26acoocpx (126,77368 +22,60029; r 20,9 -> 19,0 em 20 d, 11 deteccoes, 3 alertas firmes, drb 0,9999; fonte fraca a ~1,8"; alternativa: variavel cataclismica). Mais fracos: LSST171391877808390248 (58,77736 -49,74568; r 22,4 z 22,5) e LSST171387528610840787 (118,69452 -71,05271; i 22,1), sem hospedeira visivel.
+- ERRATA 27/12: ja estao no TNS, sem tipo: ZTF26aclxanh = AT 2026aqqr e ZTF26acoqdqb = AT 2026aqql (descoberta datada de 14/12, ou seja, antes da nossa mensagem que os dizia ausentes); LSST171391907913532053 = AT 2026ardv; LSST171391909196464373 = AT 2026aqln; LSST171374281772499036 = AT 2026apxq. Nenhum e achado nosso.
+- Top-k: AT 2026aqir, AT 2026anmt (ja reportados); DESI39632936445677367 (repetido); GAIA973992071839828608 (estrela); LSST171391905785446540 (fonte preexistente, razao ciencia/diferenca ~4).
+- PROSPECTIVO 7 d: lote 21/12 (v0.4) 16/44 tipados, 0 exoticos, 0 dos 2 ZTF do top-k tipados. Nao conclui.
