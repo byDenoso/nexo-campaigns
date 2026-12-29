@@ -134,3 +134,10 @@ COMPLETA: SIMBAD voltou (4 passadas; a 1a veio com Rubin vazio). Lote congelado 
 - ERRATA 27/12: ja estao no TNS, sem tipo: ZTF26aclxanh = AT 2026aqqr e ZTF26acoqdqb = AT 2026aqql (descoberta datada de 14/12, ou seja, antes da nossa mensagem que os dizia ausentes); LSST171391907913532053 = AT 2026ardv; LSST171391909196464373 = AT 2026aqln; LSST171374281772499036 = AT 2026apxq. Nenhum e achado nosso.
 - Top-k: AT 2026aqir, AT 2026anmt (ja reportados); DESI39632936445677367 (repetido); GAIA973992071839828608 (estrela); LSST171391905785446540 (fonte preexistente, razao ciencia/diferenca ~4).
 - PROSPECTIVO 7 d: lote 21/12 (v0.4) 16/44 tipados, 0 exoticos, 0 dos 2 ZTF do top-k tipados. Nao conclui.
+
+### 29/12 (v0.8, disco local: /mnt cheio de novo as 11:05Z, a 1a passada caiu com ENOSPC ao gravar)
+PARCIAL: SIMBAD fora (Harvard sem resposta, CDS 404). Lote NAO congelado. TRUNCADO: ALeRCE stamp (200). Ceu novo: Rubin e ZTF ate MJD 61403,1.
+- Nenhum candidato forte hoje: os do Rubin ausentes do espelho e com 3+ alertas sao fracos (r/i 22,7 a 23,8, curva plana ou em queda, ou fonte preexistente). Nada entregue como candidato.
+- Os 3 de 28/12 entraram no TNS sem tipo: ZTF26acoocpx = AT 2026arxw; LSST171391877808390248 = AT 2026asau; LSST171387528610840787 = AT 2026asdo.
+- AT 2026amrv sem deteccao nova (MJD 61401,16).
+- PROSPECTIVO 7 d: lote 22/12 (v0.5) 19/105 tipados, 0 exoticos, top-k ZTF sem tipo. Nao conclui. (22 e 23/12 tem o mesmo top 5.)
