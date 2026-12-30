@@ -141,3 +141,8 @@ PARCIAL: SIMBAD fora (Harvard sem resposta, CDS 404). Lote NAO congelado. TRUNCA
 - Os 3 de 28/12 entraram no TNS sem tipo: ZTF26acoocpx = AT 2026arxw; LSST171391877808390248 = AT 2026asau; LSST171387528610840787 = AT 2026asdo.
 - AT 2026amrv sem deteccao nova (MJD 61401,16).
 - PROSPECTIVO 7 d: lote 22/12 (v0.5) 19/105 tipados, 0 exoticos, top-k ZTF sem tipo. Nao conclui. (22 e 23/12 tem o mesmo top 5.)
+
+### 30/12 (v0.8, rodada em disco local; /mnt voltou a gravar)
+COMPLETA na 2a passada (SIMBAD voltou). Lote congelado 10:57Z (pool 195). TRUNCADO: ALeRCE stamp (200). Rubin ate MJD 61404,4; ZTF parado em 61403,1 (sem ceu novo).
+- Nenhum candidato forte. LSST171405084080996450 (54,13666 -27,76205; r 22,6) e LSST171391894755475497 (r 23,4) fracos demais; LSST171400679922335804 (no top-k) e fonte azul pontual preexistente; DESI repetido; GAIA sao estrelas (paralaxe).
+- PROSPECTIVO 7 d: lote 23/12 (v0.5) 23/108 tipados, 0 exoticos, top-k ZTF sem tipo. Nao conclui (mesmo top 5 de 22/12).
