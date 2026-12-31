@@ -146,3 +146,9 @@ PARCIAL: SIMBAD fora (Harvard sem resposta, CDS 404). Lote NAO congelado. TRUNCA
 COMPLETA na 2a passada (SIMBAD voltou). Lote congelado 10:57Z (pool 195). TRUNCADO: ALeRCE stamp (200). Rubin ate MJD 61404,4; ZTF parado em 61403,1 (sem ceu novo).
 - Nenhum candidato forte. LSST171405084080996450 (54,13666 -27,76205; r 22,6) e LSST171391894755475497 (r 23,4) fracos demais; LSST171400679922335804 (no top-k) e fonte azul pontual preexistente; DESI repetido; GAIA sao estrelas (paralaxe).
 - PROSPECTIVO 7 d: lote 23/12 (v0.5) 23/108 tipados, 0 exoticos, top-k ZTF sem tipo. Nao conclui (mesmo top 5 de 22/12).
+
+### 31/12 (v0.8, disco local, copiado para /mnt)
+PARCIAL: SIMBAD fora (Harvard sem resposta). Lote NAO congelado. TRUNCADO: Fink extragalactic_new_candidate (1000). Rubin ate MJD 61405,34 (visita ao campo COSMOS); ZTF parado em 61403,1.
+- SUSPEITAMOS DE SUPERNOVA: LSST171413896918728712 (151,48682 +2,48928; g 19,9 r 20,0 i 20,0 z 20,5 numa so noite; a ~0,9" do centro de galaxia com photo-z SDSS 0,104, M~-18,5; ausente do espelho parcial do TNS, sem Gaia/ZTF; SIMBAD nao respondeu; alternativa: nucleo ativo).
+- Mais fraco, sem hospedeira visivel: LSST171413925378129942 (149,66863 +0,8374; i 21,9).
+- Nenhum lote prospectivo amadureceu hoje.
