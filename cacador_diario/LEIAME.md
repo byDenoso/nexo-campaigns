@@ -152,3 +152,10 @@ PARCIAL: SIMBAD fora (Harvard sem resposta). Lote NAO congelado. TRUNCADO: Fink 
 - SUSPEITAMOS DE SUPERNOVA: LSST171413896918728712 (151,48682 +2,48928; g 19,9 r 20,0 i 20,0 z 20,5 numa so noite; a ~0,9" do centro de galaxia com photo-z SDSS 0,104, M~-18,5; ausente do espelho parcial do TNS, sem Gaia/ZTF; SIMBAD nao respondeu; alternativa: nucleo ativo).
 - Mais fraco, sem hospedeira visivel: LSST171413925378129942 (149,66863 +0,8374; i 21,9).
 - Nenhum lote prospectivo amadureceu hoje.
+
+### 01/01/2027 (v0.8, disco local, copiado para /mnt)
+PARCIAL: SIMBAD fora; ZTF sem dado novo (ultimo MJD 61403,1). Lote NAO congelado. TRUNCADO: Fink (1000). Rubin ate MJD 61406,36.
+- DEFEITO para a proxima versao: com a janela lastmjd>=agora-3 d vazia, fonte_ztf falha com KeyError 'oid' em vez de relatar fonte vazia.
+- LSST171413896918728712 (31/12) subiu em todas as bandas (i 20,01 -> 19,85) e entrou no TNS como AT 2026atwh, sem tipo. Nao e achado nosso.
+- Sem candidato forte: top-k Rubin sao rastros (faint_trails, 1 alerta), top-k de arquivo sao estrelas; pontos sem hospedeira de uma noite em COSMOS (i 21,8 a 22,4) sem cor nem curva; LSST171409523137315038 e estrela vermelha.
+- PROSPECTIVO 7 d: lote 25/12 (v0.7) 3/43 tipados (7%), 0 exoticos. Cobertura abaixo de 10%: nao conclui.
