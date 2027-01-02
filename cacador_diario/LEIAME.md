@@ -159,3 +159,9 @@ PARCIAL: SIMBAD fora; ZTF sem dado novo (ultimo MJD 61403,1). Lote NAO congelado
 - LSST171413896918728712 (31/12) subiu em todas as bandas (i 20,01 -> 19,85) e entrou no TNS como AT 2026atwh, sem tipo. Nao e achado nosso.
 - Sem candidato forte: top-k Rubin sao rastros (faint_trails, 1 alerta), top-k de arquivo sao estrelas; pontos sem hospedeira de uma noite em COSMOS (i 21,8 a 22,4) sem cor nem curva; LSST171409523137315038 e estrela vermelha.
 - PROSPECTIVO 7 d: lote 25/12 (v0.7) 3/43 tipados (7%), 0 exoticos. Cobertura abaixo de 10%: nao conclui.
+
+### 02/01/2027 (v0.8)
+COMPLETA para SIMBAD/NED/Gaia; lote congelado 10:51Z (pool 194) SEM a fonte ZTF: declarar ao avaliar este lote. TRUNCADO: Fink (1000). Rubin ate MJD 61407,34; ZTF sem dado desde 61403,1.
+- CORRECAO: fonte que da erro agora entra em parcial (lote nao congela) e janela ZTF vazia vira fonte vazia (antes KeyError 'oid'). test_fonte_parcial.py (falhava antes). Copia anterior: cacador_v08_20261225.py.
+- Sem candidato forte: top-k sao rastro, DESI repetido e estrelas Gaia; novos do Rubin fracos (22,1 a 23), uma noite.
+- PROSPECTIVO 14 d: lote 19/12 (v0.4) 17/50 tipados (34%), 0 exoticos, top-k ZTF sem tipo. Nao conclui.

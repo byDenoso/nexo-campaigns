@@ -152,6 +152,7 @@ def fonte_ztf(ledger, nova_dias=30, ndet_min=6, page=TETO_ALERCE):
     if not out: return pd.DataFrame()
     d = pd.concat(out, ignore_index=True)
     ledger.append({"fonte": "alerce_ztf", "linhas": len(d)})
+    if d.empty: return d   # sem objeto na janela de 3 d (ZTF parado): fonte vazia, nao erro
     g = d.groupby("oid")
     o = g.agg(ra=("meanra", "first"), dec=("meandec", "first"), ndet=("ndet", "first"), first=("firstmjd", "first"), last=("lastmjd", "first"),
               stellar=("stellar", "first")).reset_index()
@@ -658,7 +659,7 @@ def main():
     for nm in a.fontes.split(","):
         try: o = fontes[nm]()
         except Exception as e:
-            log("fonte_erro", fonte=nm, err=str(e)); ledger.append({"fonte": nm, "erro": str(e)}); continue
+            log("fonte_erro", fonte=nm, err=str(e)); ledger.append({"fonte": nm, "erro": str(e)}); parcial.append(nm); continue
         log("fonte", nome=nm, n=len(o))
         if nm in ("rubin", "ztf") and len(o) == 0: parcial.append(nm); log("FONTE_VAZIA_RODADA_PARCIAL", fonte=nm)
         grupos = [(g, x) for g, x in o.groupby("fonte")] if len(o) else []
