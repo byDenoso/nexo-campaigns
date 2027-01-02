@@ -1,0 +1,81 @@
+{
+ "nA": 433,
+ "nB": 402,
+ "posB": 127,
+ "modelo": {
+  "AUC": 0.776,
+  "IC95": [
+   0.716,
+   0.833
+  ]
+ },
+ "baseline_pico": {
+  "sinal": 1,
+  "AUC": 0.59,
+  "IC95": [
+   0.528,
+   0.65
+  ]
+ },
+ "baseline_logn": {
+  "sinal": 1,
+  "AUC": 0.439,
+  "IC95": [
+   0.378,
+   0.5
+  ]
+ },
+ "coef": {
+  "f1_pico": 0.352,
+  "f2_subida_d": 0.825,
+  "f3_declinio": -0.154,
+  "f4_gr": -0.066,
+  "f5_tem_cor": -0.195,
+  "f6_distnr": -0.024,
+  "f7_logn": 0.096,
+  "f8_queda": -0.666
+ },
+ "PASSA": true,
+ "score_medio_por_tipo_B": {
+  "SN Ia": {
+   "count": 193,
+   "mean": 0.23
+  },
+  "SN IIn": {
+   "count": 59,
+   "mean": 0.485
+  },
+  "SN II": {
+   "count": 48,
+   "mean": 0.309
+  },
+  "SLSN-I": {
+   "count": 26,
+   "mean": 0.697
+  },
+  "TDE": {
+   "count": 15,
+   "mean": 0.58
+  },
+  "SLSN-II": {
+   "count": 14,
+   "mean": 0.692
+  },
+  "SN Ic": {
+   "count": 12,
+   "mean": 0.251
+  },
+  "SN IIb": {
+   "count": 11,
+   "mean": 0.347
+  },
+  "SN Ibn": {
+   "count": 8,
+   "mean": 0.209
+  },
+  "SN Ib": {
+   "count": 5,
+   "mean": 0.456
+  }
+ }
+}

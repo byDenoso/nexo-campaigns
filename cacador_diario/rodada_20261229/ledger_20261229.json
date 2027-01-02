@@ -1,0 +1,113 @@
+[
+ {
+  "registro_ids": 101
+ },
+ {
+  "versao": "0.8",
+  "regra_conhecidos": "item-a-item+tns+tap-validado+estado-por-servico-20261225",
+  "bts_classificados": 11962
+ },
+ {
+  "tns_espelho": 45330
+ },
+ {
+  "fonte": "fink_extragalactic_new_candidate",
+  "n": 432
+ },
+ {
+  "fonte": "fink_hostless_candidate",
+  "n": 0
+ },
+ {
+  "fonte": "fink_faint_trails",
+  "n": 9
+ },
+ {
+  "fonte": "rubin_qualidade",
+  "antes": 441,
+  "depois": 171
+ },
+ {
+  "etapa": "filtro_conhecido",
+  "fonte": "rubin",
+  "consultados": 120,
+  "conhecidos": 6,
+  "nao_checados": 114,
+  "sem_resposta": {
+   "simbad": 120,
+   "ned": 0,
+   "gaia": 0,
+   "tns": 0
+  }
+ },
+ {
+  "truncado": "alerce_stamp_classifier",
+  "n": 200,
+  "teto": 200
+ },
+ {
+  "fonte": "alerce_ztf",
+  "linhas": 386
+ },
+ {
+  "fonte": "alerce_ztf_filtro_estelar",
+  "antes": 271,
+  "depois": 119
+ },
+ {
+  "fonte": "ztf_v04",
+  "com_p": 105,
+  "total": 119
+ },
+ {
+  "fonte": "alerce_ztf_filtro_drb",
+  "antes": 119,
+  "depois": 109
+ },
+ {
+  "etapa": "filtro_conhecido",
+  "fonte": "ztf",
+  "consultados": 109,
+  "conhecidos": 42,
+  "nao_checados": 67,
+  "sem_resposta": {
+   "simbad": 109,
+   "ned": 0,
+   "gaia": 0,
+   "tns": 0
+  }
+ },
+ {
+  "fonte": "arquivo_anompix",
+  "linhas": 60,
+  "escore_fraco_rankings": [
+   "ranking_FA1e-3_uniao.csv"
+  ]
+ },
+ {
+  "etapa": "filtro_conhecido",
+  "fonte": "arquivo_anompix",
+  "consultados": 60,
+  "conhecidos": 4,
+  "nao_checados": 56,
+  "sem_resposta": {
+   "simbad": 60,
+   "ned": 0,
+   "gaia": 0,
+   "tns": 0
+  }
+ },
+ {
+  "etapa": "filtro_conhecido",
+  "fonte": "arquivo_escorefraco",
+  "consultados": 60,
+  "conhecidos": 24,
+  "nao_checados": 36,
+  "sem_resposta": {
+   "simbad": 60,
+   "ned": 0,
+   "gaia": 0,
+   "tns": 0
+  }
+ }
+]

@@ -1,0 +1,7 @@
+# PREREG BTS-RETRO r01 (18/12/2026), congelado antes de qualquer cálculo de escore
+Pergunta: o escore ZTF do Caçador (escore_ztf_linha, v0.3) ordena transientes espectroscopicamente exóticos acima de normais?
+Amostra: ZTF BTS (CSV baixado 18/12, sites.astro.caltech.edu/ztf/bts). Positivos P: type contém SLSN, TDE, IIn, Ibn, Icn, CSM ou FBOT (todos com ZTFID). Negativos N: type em {SN Ia, SN Ia-91T, SN II, SN IIP, SN IIb, SN Ib, SN Ic}, amostra aleatória de 450 (seed 7). Se |P|>150, amostra aleatória de 150 de P (seed 7).
+Features por objeto: API ALeRCE (/objects/{oid} e /probabilities), classe de maior probabilidade de stamp_classifier e de lc_classifier, ndet, firstmjd, lastmjd, stellar.
+Escores: (S1, PRIMÁRIO) escore_ztf_linha SEM os termos de ndet>=15 e de história>=10 d (vazamento temporal: objetos antigos têm mais detecções). (S2) escore completo. (S3) S1 sem o termo classe_rara_lc (ALeRCE treina com classes TNS/BTS: vazamento de rótulo).
+Critério primário: AUC(S1) com IC95% por bootstrap (2000, seed 7); PASSA se AUC>=0,60 e limite inferior do IC > 0,50. Se não passar, o escore ZTF fica como NÃO CALIBRADO, sem ajuste de pesos a posteriori nesta rodada.
+Declarações: (i) classificadores usam a curva COMPLETA, não o instantâneo de 30 d: viés a favor de exóticos; (ii) BTS é limitado em magnitude (pico<18,5), enquanto o Caçador vê objetos mais fracos; (iii) nenhum peso será reajustado para aumentar a AUC; mudanças pós-resultado entram como v0.4 exploratória.

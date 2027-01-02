@@ -1,0 +1,6 @@
+id,fonte,sid,ra,dec,mag_max,snr_max,n_alert,nights,pos_rms_as,tags,escore,pct,porque,motivo,beleza
+ZTF26acjnsqy,ztf,,129.43163158795872,6.29566923202204,,,19,12.101203700061888,0.0,,3.72,0.7391304347826086,"v04_p=0.37(AUC_teste_BTS 0,78; janela 12 d); janela_incompleta",,0.6289149912245787
+ZTF26acizuby,ztf,,75.89067486401277,-2.9688748070835014,,,20,21.896342600230128,0.0,,3.41,0.6739130434782609,"v04_p=0.34(AUC_teste_BTS 0,78; janela 22 d); janela_incompleta",,0.627852264719224
+ZTF26acjnpqp,ztf,,116.31314246249241,5.351044758423933,,,28,14.889537000097334,0.0,,2.37,0.5217391304347826,"v04_p=0.54(AUC_teste_BTS 0,78; janela 15 d); janela_incompleta; anterioridade_nao_checada(-3)",nao_checado_gaia,0.6273361338825063
+ZTF26acicvir,ztf,,345.3186857875216,-8.28353986525305,,,18,26.981157400179654,0.0,,5.65,0.9347826086956522,"v04_p=0.86(AUC_teste_BTS 0,78; janela 27 d); anterioridade_nao_checada(-3)",nao_checado_gaia,0.6218137807439711
+ZTF26ackatli,ztf,,162.52958018098926,18.09377554460135,,,22,13.116562499664724,0.0,stamp=SN;lc=SNIbc,4.1,0.782608695652174,"v04_p=0.41(AUC_teste_BTS 0,78; janela 13 d); janela_incompleta",,0.6198910931155384

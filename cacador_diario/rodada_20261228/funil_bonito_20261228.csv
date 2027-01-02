@@ -1,0 +1,6 @@
+id,fonte,sid,ra,dec,mag_max,snr_max,n_alert,nights,pos_rms_as,tags,escore,pct,porque,motivo,beleza
+ZTF26acmbhgg,ztf,,62.097991146053886,12.585851257806853,,,15,13.106736099813133,0.0,,3.86,0.6129032258064516,"v04_p=0.39(AUC_teste_BTS 0,78; janela 13 d); janela_incompleta",tns_sem_tipo:AT2026anza,0.6514117437476306
+ZTF26acldufr,ztf,,114.64467918380474,28.60979615874026,,,21,17.025983800180256,0.0,,4.48,0.6774193548387096,"v04_p=0.45(AUC_teste_BTS 0,78; janela 17 d); janela_incompleta",tns_sem_tipo:AT2026anad,0.6244308879849152
+ZTF26acmgykq,ztf,,190.64423310543063,14.71295171065004,,,16,17.03346069995314,0.0,stamp=SN;lc=SLSN,4.93,0.7258064516129032,"v04_p=0.49(AUC_teste_BTS 0,78; janela 17 d); janela_incompleta",tns_sem_tipo:AT2026anwl;hospedeira:NED:WISEA J124234.71+144247.2(G),0.6243395225540497
+ZTF26acmpxrb,ztf,,129.32464202675052,-3.0878544143181506,,,18,11.077823999803513,0.0,,4.02,0.6451612903225806,"v04_p=0.40(AUC_teste_BTS 0,78; janela 11 d); janela_incompleta",tns_sem_tipo:AT2026anxe,0.6190398737674014
+ZTF26acmrriz,ztf,,184.4599522311117,8.427474542766731,,,15,12.03839119989425,0.0,,5.1,0.7741935483870968,"v04_p=0.51(AUC_teste_BTS 0,78; janela 12 d); janela_incompleta",tns_sem_tipo:AT2026anpz,0.6149717297810413
